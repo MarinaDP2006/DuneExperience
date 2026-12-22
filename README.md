@@ -33,7 +33,7 @@ Proyecto Roblox Studio. Se conserva el nombre **Dune Experience** y se trabaja e
 **El código anterior está en GitHub. No equivale a una prueba dentro del motor.** Las modificaciones de scripts deben sincronizarse con el place original mediante GitHub Actions y después comprobarse dentro de Roblox Studio.
 
 El generador `BuildArrakisMap.lua` todavía debe ejecutarse en modo Edición sobre `RobloxProyect/Dune Experience.rbxl`. Hasta que se ejecute y se inspeccione el resultado, el mapa visual final no se puede dar por construido.
-La última sincronización al place original terminó correctamente en GitHub Actions, ejecución [#23](https://github.com/MarinaDP2006/DuneExperience/actions/runs/51184514835). El commit de place resultante es [`4ca7f85`](https://github.com/MarinaDP2006/DuneExperience/commit/4ca7f85c242b95abe9e60713465e15a99f98f140). Esto confirma el empaquetado de las fuentes dentro del mismo `.rbxl`; no ejecuta Roblox Studio ni sustituye las pruebas de juego.
+La última sincronización al place original terminó correctamente en GitHub Actions, ejecución [#24](https://github.com/MarinaDP2006/DuneExperience/actions/runs/51184885142). El commit de place resultante es [`9310938`](https://github.com/MarinaDP2006/DuneExperience/commit/9310938fadaf617ed2cb0df6cde6fdc679110469). Esto confirma el empaquetado de las fuentes dentro del mismo `.rbxl`; no ejecuta Roblox Studio ni sustituye las pruebas de juego.
 
 El gusano, los nuevos vehículos, los NPC y los eventos de tormenta están escritos en las fuentes, pero todavía requieren prueba de física, colisiones, navegación y rendimiento dentro de Roblox Studio. No se han creado capturas nuevas de funcionamiento sin esa prueba.
 
