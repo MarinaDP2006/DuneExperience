@@ -369,7 +369,7 @@ end
 -- Hagga Basin: a broad impact bowl with concentric sediment rims and a mineral floor.
 -- Carve only the upper ground layer, leaving the lower bedrock intact.
 Terrain:FillBall(P.Hagga + Vector3.new(0, u(132), 0), u(150), Enum.Material.Air)
-Terrain:FillBall(P.Hagga + Vector3.new(0, u(-36), 0), u(82), Enum.Material.Sand)
+Terrain:FillBall(P.Hagga + Vector3.new(0, u(-82), 0), u(64), Enum.Material.Sand)
 for ring = 1, 3 do
     local radius = u(154 + ring * 31)
     for i = 1, 24 do
