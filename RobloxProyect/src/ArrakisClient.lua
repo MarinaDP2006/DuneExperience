@@ -431,7 +431,7 @@ task.spawn(function()
         task.wait(0.5)
     end
 end)
-for _, attribute in ipairs({"Faction", "Equipment", "Spice", "Credits", "ContractsCompleted", "Storm", "Shielding", "Mission", "MissionStep", "MissionProgress", "MissionTarget"}) do
+for _, attribute in ipairs({"Faction", "Equipment", "Spice", "Credits", "ContractsCompleted", "Storm", "Shielding", "Mission", "MissionStep", "MissionProgress", "MissionTarget", "MissionDeadlineAt", "MissionDescription", "WormRiding"}) do
     player:GetAttributeChangedSignal(attribute):Connect(refresh)
 end
 refresh()
@@ -442,7 +442,29 @@ remote.OnClientEvent:Connect(function(kind, message)
         task.delay(3, function() if toast.Text == message then toast.Text = "" end end)
     end
 end)
+local wormKeys = {W = false, A = false, S = false, D = false}
+task.spawn(function()
+    while gui.Parent do
+        if player:GetAttribute("WormRiding") then
+            local x = (wormKeys.D and 1 or 0) - (wormKeys.A and 1 or 0)
+            local z = (wormKeys.S and 1 or 0) - (wormKeys.W and 1 or 0)
+            remote:FireServer("WormSteer", Vector3.new(x, 0, z))
+            task.wait(0.12)
+        else
+            task.wait(0.35)
+        end
+    end
+end)
+
 UserInputService.InputBegan:Connect(function(input, processed)
+    if player:GetAttribute("WormRiding") then
+        if input.KeyCode == Enum.KeyCode.W then wormKeys.W = true
+        elseif input.KeyCode == Enum.KeyCode.A then wormKeys.A = true
+        elseif input.KeyCode == Enum.KeyCode.S then wormKeys.S = true
+        elseif input.KeyCode == Enum.KeyCode.D then wormKeys.D = true
+        elseif input.KeyCode == Enum.KeyCode.Space then remote:FireServer("WormDismount") end
+        return
+    end
     if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.LeftControl then
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         local seat = humanoid and humanoid.SeatPart
@@ -462,6 +484,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
     elseif input.UserInputType == Enum.UserInputType.MouseButton1 then remote:FireServer("Attack") end
 end)
 UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.W then wormKeys.W = false
+    elseif input.KeyCode == Enum.KeyCode.A then wormKeys.A = false
+    elseif input.KeyCode == Enum.KeyCode.S then wormKeys.S = false
+    elseif input.KeyCode == Enum.KeyCode.D then wormKeys.D = false end
     if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.LeftControl then
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         local seat = humanoid and humanoid.SeatPart
