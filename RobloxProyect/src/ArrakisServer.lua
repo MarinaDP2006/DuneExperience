@@ -57,7 +57,7 @@ local lastAttack,lastTravel,lastDodge,lastWater,nightAliveSince={},{},{},{},{}
 local wormRiders,wormSteering={},{}
 local missionAction=ReplicatedStorage:FindFirstChild("ArrakisMissionAction") or Instance.new("BindableEvent")
 missionAction.Name="ArrakisMissionAction"; missionAction.Parent=ReplicatedStorage
-local function notify(player, message)local function notify(player, message) remote:FireClient(player, "Toast", message) end
+local function notify(player, message) remote:FireClient(player, "Toast", message) end
 local function campaignAttribute(faction,field) return "Campaign"..field.."_"..faction end
 local function ensureCampaign(player,faction)
  if not factions[faction] then return end
