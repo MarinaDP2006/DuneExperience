@@ -176,7 +176,22 @@ Players.PlayerAdded:Connect(function(player)
  player.CharacterAdded:Connect(function(character)
   nightAliveSince[player]=nil; player:SetAttribute("NightSurvived",false); releaseWormRider(player)
   task.wait(0.25); local spawn=spawnFor(player); local humanoid=character:FindFirstChildOfClass("Humanoid")
-  if humanoid then humanoid.MaxHealth=120; humanoid.Health=120 end
+  if humanoid then
+   humanoid.MaxHealth=120
+   humanoid.Health=120
+   humanoid.Died:Connect(function()
+    local lastNpcHitAt=tonumber(humanoid:GetAttribute("LastArrakisNPCHitAt"))
+    if lastNpcHitAt and os.clock()-lastNpcHitAt<=12 then
+     local currentSpice=math.max(0,tonumber(player:GetAttribute("Spice")) or 0)
+     local stolen=math.floor(currentSpice*0.2)
+     if stolen>0 then
+      player:SetAttribute("Spice",currentSpice-stolen)
+      local sourceFaction=humanoid:GetAttribute("LastArrakisNPCHitFaction") or "enemiga"
+      notify(player,"Una patrulla "..tostring(sourceFaction).." se llevó "..stolen.." de melange al derrotarte.")
+     end
+    end
+   end)
+  end
   if spawn and character:FindFirstChild("HumanoidRootPart") then character:PivotTo(spawn.CFrame+Vector3.new(0,5,0)) end
  end)
 end)
@@ -295,6 +310,8 @@ task.spawn(function()
                     if bestDistance < 6 and os.clock() - lastHit > 1.6 then
                         lastHit = os.clock()
                         if not target:GetAttribute("Dodging") then
+                            targetHumanoid:SetAttribute("LastArrakisNPCHitAt", os.clock())
+                            targetHumanoid:SetAttribute("LastArrakisNPCHitFaction", "Harkonnen")
                             targetHumanoid:TakeDamage(target:GetAttribute("Shielding") and 4 or 12)
                         end
                     end
@@ -540,6 +557,8 @@ task.spawn(function()
                     if bestDistance < 5.5 and os.clock() - lastHit > 1.8 then
                         lastHit = os.clock()
                         if not target:GetAttribute("Dodging") then
+                            targetHumanoid:SetAttribute("LastArrakisNPCHitAt", os.clock())
+                            targetHumanoid:SetAttribute("LastArrakisNPCHitFaction", faction)
                             targetHumanoid:TakeDamage(target:GetAttribute("Shielding") and 3 or 9)
                         end
                     end
