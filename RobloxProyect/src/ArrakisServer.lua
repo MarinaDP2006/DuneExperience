@@ -125,7 +125,7 @@ local function releaseWormRider(player)
  local root=character and character:FindFirstChild("HumanoidRootPart"); if root then root.AssemblyLinearVelocity=Vector3.new(0,18,0) end
 end
 
-local function spawnFor(player)local function spawnFor(player)
+local function spawnFor(player)
     local map = workspace:FindFirstChild("ArrakisMap")
     if not map then return nil end
     for _, item in ipairs(map:GetDescendants()) do
