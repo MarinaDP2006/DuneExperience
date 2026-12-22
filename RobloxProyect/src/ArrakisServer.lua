@@ -693,7 +693,10 @@ task.spawn(function()
         deposit.Transparency = 0.12
         deposit.Parent = erg or map
     end
-    if not foundation then groundY = deposit.Position.Y - deposit.Size.Y / 2 end
+    if not foundation then
+        local verticalThickness = deposit.Name == "Campo de especia" and deposit.Size.X or deposit.Size.Y
+        groundY = deposit.Position.Y - verticalThickness / 2
+    end
     local rng = Random.new()
     local function createShard(position)
         local shard = Instance.new("Part")
@@ -725,8 +728,17 @@ task.spawn(function()
             end)
         end)
     end
+    local halfX = deposit.Name == "Campo de especia" and deposit.Size.Y / 2 or deposit.Size.X / 2
+    local halfZ = deposit.Size.Z / 2
     for _ = 1, 18 do
-        local position = Vector3.new(deposit.Position.X + rng:NextNumber(-deposit.Size.X / 2, deposit.Size.X / 2), groundY + 2.5, deposit.Position.Z + rng:NextNumber(-deposit.Size.Z / 2, deposit.Size.Z / 2))
+        -- Distribución elíptica dentro del campo horizontal, sin amontonar la especia en una línea.
+        local angle = rng:NextNumber(0, math.pi * 2)
+        local radial = math.sqrt(rng:NextNumber())
+        local position = Vector3.new(
+            deposit.Position.X + math.cos(angle) * halfX * radial,
+            groundY + 2.5,
+            deposit.Position.Z + math.sin(angle) * halfZ * radial
+        )
         createShard(position)
     end
 
@@ -808,8 +820,18 @@ task.spawn(function()
     end
     local function near(player, target, radius)
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        local position = target and worldPosition(target)
-        return root and position and (root.Position - position).Magnitude <= radius
+        if not root or not target then return false end
+        if target:IsA("Model") then
+            local nearest = math.huge
+            for _, item in ipairs(target:GetDescendants()) do
+                if item:IsA("BasePart") and item.Transparency < 1 then
+                    nearest = math.min(nearest, (root.Position - item.Position).Magnitude)
+                end
+            end
+            if nearest < math.huge then return nearest <= radius end
+        end
+        local position = worldPosition(target)
+        return position ~= nil and (root.Position - position).Magnitude <= radius
     end
     local function findSpiceDestination()
         for _, item in ipairs(map:GetDescendants()) do
