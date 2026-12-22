@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local DataStoreService = game:GetService("DataStoreService")
+local PathfindingService = game:GetService("PathfindingService")
 local remote = ReplicatedStorage:FindFirstChild("ArrakisEvent") or Instance.new("RemoteEvent")
 remote.Name = "ArrakisEvent"
 remote.Parent = ReplicatedStorage
@@ -15,57 +16,116 @@ local combatProfiles = {
     Atreides = {Damage = 14, Range = 125, Cooldown = 1.05},
     Harkonnen = {Damage = 30, Range = 22, Cooldown = 0.85},
 }
-local missions = {
-    "Llega al campo de especia", "Recolecta 5 de especia", "Vende 3 de especia",
-    "Visita un refugio durante la tormenta", "Activa un thumper", "Sobrevive a una noche en Arrakis",
-    "Llega a Arrakeen", "Llega a la Muralla Escudo", "Regresa a tu puesto de facción", "Completa el contrato de tu casa",
+-- 30 misiones: diez por facción. X días no está especificado; valor editable inicial: 72 horas por misión.
+local MISSION_LIMIT_SECONDS=3*24*60*60
+local missionsByFaction={
+ Fremen={
+ {Title="Encuentra los campos del Erg",Description="Localiza los campos de melange.",Action="ReachSpice",Target=1,RewardCredits=15},
+ {Title="Recoge cinco fragmentos de melange",Description="Recolecta cinco unidades.",Action="CollectSpice",Target=5,RewardCredits=20},
+ {Title="Intercambia melange en el sietch",Description="Vende tres unidades.",Action="SellSpice",Target=3,RewardCredits=25},
+ {Title="Regresa a Sietch Tabr",Description="Vuelve a tu refugio.",Action="ReachSietchTabr",Target=1,RewardCredits=20},
+ {Title="Resiste la tormenta",Description="Entra en el refugio durante la tormenta.",Action="StormShelter",Target=1,RewardCredits=25},
+ {Title="Despierta al desierto",Description="Activa el thumper.",Action="Thumper",Target=1,RewardCredits=30},
+ {Title="Atraviesa una noche de Arrakis",Description="Sobrevive del anochecer al amanecer.",Action="SurviveNight",Target=1,RewardCredits=40},
+ {Title="Cruza la Muralla Escudo",Description="Encuentra un paso entre los macizos.",Action="ReachShieldWall",Target=1,RewardCredits=35},
+ {Title="Vuelve al hogar",Description="Regresa a la base Fremen.",Action="ReturnCamp",Target=1,RewardCredits=25},
+ {Title="Entrega el contrato Fremen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}},
+ Atreides={
+ {Title="Visita la fortaleza de Caladan",Description="Reconoce la sede costera.",Action="ReachCaladan",Target=1,RewardCredits=20},
+ {Title="Asegura tu presencia en Arrakeen",Description="Llega a la ciudad monumental.",Action="ReachArrakeen",Target=1,RewardCredits=20},
+ {Title="Reconoce el campo de especia",Description="Localiza el campo de melange.",Action="ReachSpice",Target=1,RewardCredits=20},
+ {Title="Reúne muestras de melange",Description="Recoge cuatro unidades.",Action="CollectSpice",Target=4,RewardCredits=25},
+ {Title="Registra el intercambio",Description="Vende dos unidades.",Action="SellSpice",Target=2,RewardCredits=25},
+ {Title="Explora la Muralla Escudo",Description="Alcanza un paso rocoso.",Action="ReachShieldWall",Target=1,RewardCredits=35},
+ {Title="Busca cobertura",Description="Entra en el refugio durante la tormenta.",Action="StormShelter",Target=1,RewardCredits=30},
+ {Title="Completa una guardia nocturna",Description="Sobrevive a una noche completa.",Action="SurviveNight",Target=1,RewardCredits=40},
+ {Title="Regresa a Arrakeen",Description="Vuelve a la base Atreides.",Action="ReturnCamp",Target=1,RewardCredits=30},
+ {Title="Entrega el contrato Atreides",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}},
+ Harkonnen={
+ {Title="Vuelve a Carthag",Description="Localiza Pueblo Harko.",Action="ReachPuebloHarko",Target=1,RewardCredits=20},
+ {Title="Localiza el depósito de melange",Description="Encuentra el campo de especia.",Action="ReachSpice",Target=1,RewardCredits=20},
+ {Title="Recoge seis unidades",Description="Reúne seis fragmentos.",Action="CollectSpice",Target=6,RewardCredits=30},
+ {Title="Vende cuatro unidades",Description="Intercambia cuatro unidades.",Action="SellSpice",Target=4,RewardCredits=30},
+ {Title="Reconoce Arrakeen",Description="Llega a la explanada.",Action="ReachArrakeen",Target=1,RewardCredits=25},
+ {Title="Activa el thumper",Description="Enciende el dispositivo sísmico.",Action="Thumper",Target=1,RewardCredits=35},
+ {Title="Inspecciona la Muralla Escudo",Description="Alcanza sus formaciones rocosas.",Action="ReachShieldWall",Target=1,RewardCredits=35},
+ {Title="Sobrevive a la tormenta",Description="Busca el bunker anti-Coriolis.",Action="StormShelter",Target=1,RewardCredits=35},
+ {Title="Vuelve a Pueblo Harko",Description="Regresa al puesto Harkonnen.",Action="ReturnCamp",Target=1,RewardCredits=30},
+ {Title="Entrega el contrato Harkonnen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}}
 }
-local missionTargets = {1, 5, 3, 1, 1, 1, 1, 1, 1, 1}
-local missionActions = {"ReachSpice", "CollectSpice", "SellSpice", "StormShelter", "Thumper", "SurviveNight", "ReachArrakeen", "ReachShieldWall", "ReturnCamp", "FinishContract"}
-local lastAttack = {}
-local lastTravel = {}
-local lastDodge = {}
-local lastWater = {}
-local nightAliveSince = {}
-local missionAction = ReplicatedStorage:FindFirstChild("ArrakisMissionAction") or Instance.new("BindableEvent")
-missionAction.Name = "ArrakisMissionAction"
-missionAction.Parent = ReplicatedStorage
-local function notify(player, message) remote:FireClient(player, "Toast", message) end
-local function setMission(player, step)
-    step = math.clamp(step, 1, #missions)
-    player:SetAttribute("MissionStep", step)
-    player:SetAttribute("Mission", missions[step])
-    player:SetAttribute("MissionProgress", 0)
-    player:SetAttribute("MissionTarget", missionTargets[step])
-    remote:FireClient(player, "Mission", missions[step])
+local lastAttack,lastTravel,lastDodge,lastWater,nightAliveSince={},{},{},{},{}
+local wormRiders,wormSteering={},{}
+local missionAction=ReplicatedStorage:FindFirstChild("ArrakisMissionAction") or Instance.new("BindableEvent")
+missionAction.Name="ArrakisMissionAction"; missionAction.Parent=ReplicatedStorage
+local function notify(player, message)local function notify(player, message) remote:FireClient(player, "Toast", message) end
+local function campaignAttribute(faction,field) return "Campaign"..field.."_"..faction end
+local function ensureCampaign(player,faction)
+ if not factions[faction] then return end
+ if player:GetAttribute(campaignAttribute(faction,"Step"))==nil then player:SetAttribute(campaignAttribute(faction,"Step"),1) end
+ if player:GetAttribute(campaignAttribute(faction,"Progress"))==nil then player:SetAttribute(campaignAttribute(faction,"Progress"),0) end
+ if player:GetAttribute(campaignAttribute(faction,"StartedAt"))==nil then player:SetAttribute(campaignAttribute(faction,"StartedAt"),os.time()) end
 end
-local function progressMission(player, action, amount)
-    if not player or not player.Parent then return end
-    local step = player:GetAttribute("MissionStep") or 1
-    if action ~= missionActions[step] then return end
-
-    local increment = math.max(1, math.floor(tonumber(amount) or 1))
-    local target = missionTargets[step]
-    local progress = math.min(target, (player:GetAttribute("MissionProgress") or 0) + increment)
-    player:SetAttribute("MissionProgress", progress)
-
-    if progress >= target then
-        if step == #missions then
-            -- El décimo paso solo puede llegar aquí desde el tablón de la casa.
-            player:SetAttribute("ContractsCompleted", (player:GetAttribute("ContractsCompleted") or 0) + 1)
-            player:SetAttribute("Credits", (player:GetAttribute("Credits") or 0) + 200)
-            notify(player, "Contrato de casa entregado: +200 créditos")
-            setMission(player, 1)
-        else
-            setMission(player, step + 1)
-            notify(player, "Objetivo completado: " .. missions[step + 1])
-        end
-    else
-        notify(player, "Progreso del contrato: " .. progress .. "/" .. target)
-    end
+local function getCampaign(player,faction)
+ faction=factions[faction] and faction or "Fremen"; ensureCampaign(player,faction)
+ return {Step=math.clamp(tonumber(player:GetAttribute(campaignAttribute(faction,"Step"))) or 1,1,10),
+ Progress=math.max(0,tonumber(player:GetAttribute(campaignAttribute(faction,"Progress"))) or 0),
+ StartedAt=math.max(0,tonumber(player:GetAttribute(campaignAttribute(faction,"StartedAt"))) or os.time())}
+end
+local function currentMission(player)
+ local faction=factions[player:GetAttribute("Faction")] and player:GetAttribute("Faction") or "Fremen"
+ local campaign=getCampaign(player,faction); return missionsByFaction[faction][campaign.Step],campaign,faction
+end
+local function applyMission(player,announce)
+ local mission,campaign=currentMission(player)
+ player:SetAttribute("MissionStep",campaign.Step); player:SetAttribute("MissionProgress",math.clamp(campaign.Progress,0,mission.Target))
+ player:SetAttribute("MissionTarget",mission.Target); player:SetAttribute("Mission",mission.Title)
+ player:SetAttribute("MissionDescription",mission.Description); player:SetAttribute("MissionStartedAt",campaign.StartedAt)
+ player:SetAttribute("MissionDeadlineAt",campaign.StartedAt+MISSION_LIMIT_SECONDS)
+ if announce then remote:FireClient(player,"Mission",mission.Title) end
+end
+local function resetExpiredMission(player)
+ local _,campaign,faction=currentMission(player)
+ if campaign.StartedAt+MISSION_LIMIT_SECONDS<=os.time() then
+  player:SetAttribute(campaignAttribute(faction,"Progress"),0)
+  player:SetAttribute(campaignAttribute(faction,"StartedAt"),os.time())
+  applyMission(player,true); notify(player,"El plazo de esta misión expiró. Se reinició el objetivo actual; conservas los anteriores.")
+  return true
+ end
+ return false
+end
+local function progressMission(player,action,amount)
+ if not player or not player.Parent or resetExpiredMission(player) then return end
+ local mission,campaign,faction=currentMission(player); if action~=mission.Action then return end
+ local progress=math.min(mission.Target,campaign.Progress+math.max(1,math.floor(tonumber(amount) or 1)))
+ player:SetAttribute(campaignAttribute(faction,"Progress"),progress); player:SetAttribute("MissionProgress",progress)
+ if progress>=mission.Target then
+  local reward=math.max(0,tonumber(mission.RewardCredits) or 0)
+  if reward>0 then player:SetAttribute("Credits",(player:GetAttribute("Credits") or 0)+reward) end
+  if campaign.Step>=10 then
+   player:SetAttribute("ContractsCompleted",(player:GetAttribute("ContractsCompleted") or 0)+1)
+   player:SetAttribute(campaignAttribute(faction,"Step"),1); player:SetAttribute(campaignAttribute(faction,"Progress"),0)
+   player:SetAttribute(campaignAttribute(faction,"StartedAt"),os.time())
+   player:SetAttribute("Credits",(player:GetAttribute("Credits") or 0)+200)
+   applyMission(player,true); notify(player,"Contrato "..faction.." entregado: +200 créditos. Comienza una nueva cadena.")
+  else
+   local nextStep=campaign.Step+1
+   player:SetAttribute(campaignAttribute(faction,"Step"),nextStep); player:SetAttribute(campaignAttribute(faction,"Progress"),0)
+   player:SetAttribute(campaignAttribute(faction,"StartedAt"),os.time()); applyMission(player,true)
+   notify(player,"Objetivo completado: "..missionsByFaction[faction][nextStep].Title..(reward>0 and (" · +"..reward.." créditos") or ""))
+  end
+ else applyMission(player,false); notify(player,"Progreso: "..progress.."/"..mission.Target.." · "..mission.Title) end
 end
 missionAction.Event:Connect(progressMission)
-local function spawnFor(player)
+local function releaseWormRider(player)
+ local state=wormRiders[player]; if not state then return end
+ wormRiders[player]=nil; wormSteering[player]=nil; if state.Rider==player then state.Rider=nil end
+ local character=player.Character; local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+ if humanoid then humanoid.PlatformStand=false; humanoid.AutoRotate=true; humanoid:ChangeState(Enum.HumanoidStateType.GettingUp) end
+ player:SetAttribute("WormRiding",false)
+ local root=character and character:FindFirstChild("HumanoidRootPart"); if root then root.AssemblyLinearVelocity=Vector3.new(0,18,0) end
+end
+
+local function spawnFor(player)local function spawnFor(player)
     local map = workspace:FindFirstChild("ArrakisMap")
     if not map then return nil end
     for _, item in ipairs(map:GetDescendants()) do
@@ -78,66 +138,71 @@ local function spawnFor(player)
 end
 
 Players.PlayerAdded:Connect(function(player)
-    player:SetAttribute("Faction", "Fremen")
-    player:SetAttribute("Equipment", loadouts.Fremen)
-    player:SetAttribute("Spice", 0)
-    player:SetAttribute("Water", 100) -- El destiltraje recicla agua de forma ilimitada.
-    player:SetAttribute("Shielding", false)
-    player:SetAttribute("Dodging", false)
-    player:SetAttribute("Storm", false)
-    player:SetAttribute("NightSurvived", false)
-    player:SetAttribute("Credits", 0)
-    player:SetAttribute("ContractsCompleted", 0)
-    setMission(player, 1)
-    spawnFor(player)
-    task.spawn(function()
-        local ok, saved = pcall(function() return progressStore:GetAsync("player_" .. player.UserId) end)
-        if ok and type(saved) == "table" and player.Parent then
-            if factions[saved.Faction] then
-                player:SetAttribute("Faction", saved.Faction)
-                player:SetAttribute("Equipment", loadouts[saved.Faction])
-            end
-            player:SetAttribute("Spice", math.max(0, tonumber(saved.Spice) or 0))
-            player:SetAttribute("Credits", math.max(0, tonumber(saved.Credits) or 0))
-            local savedStep = math.clamp(tonumber(saved.MissionStep) or 1, 1, #missions)
-            setMission(player, savedStep)
-            player:SetAttribute("MissionProgress", math.clamp(tonumber(saved.MissionProgress) or 0, 0, missionTargets[savedStep]))
-            player:SetAttribute("ContractsCompleted", math.max(0, tonumber(saved.ContractsCompleted) or 0))
-            spawnFor(player)
-        elseif not ok then
-            warn("No se pudo cargar el progreso de " .. player.Name .. ": " .. tostring(saved))
-        end
-    end)
-    player.CharacterAdded:Connect(function(character)
-        nightAliveSince[player] = nil
-        player:SetAttribute("NightSurvived", false)
-        task.wait(0.25)
-        local spawn = spawnFor(player)
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if humanoid then humanoid.MaxHealth = 120; humanoid.Health = 120 end
-        if spawn and character:FindFirstChild("HumanoidRootPart") then
-            character:PivotTo(spawn.CFrame + Vector3.new(0, 5, 0))
-        end
-    end)
+ player:SetAttribute("Faction","Fremen"); player:SetAttribute("Equipment",loadouts.Fremen)
+ player:SetAttribute("WormHooks",true); player:SetAttribute("WormRiding",false)
+ player:SetAttribute("Spice",0); player:SetAttribute("Water",100); player:SetAttribute("Shielding",false)
+ player:SetAttribute("Dodging",false); player:SetAttribute("Storm",false); player:SetAttribute("NightSurvived",false)
+ player:SetAttribute("Credits",0); player:SetAttribute("ContractsCompleted",0)
+ for faction in pairs(factions) do ensureCampaign(player,faction) end
+ applyMission(player,false); spawnFor(player)
+ task.spawn(function()
+  local ok,saved=pcall(function() return progressStore:GetAsync("player_"..player.UserId) end)
+  if ok and type(saved)=="table" and player.Parent then
+   if factions[saved.Faction] then
+    player:SetAttribute("Faction",saved.Faction); player:SetAttribute("Equipment",loadouts[saved.Faction])
+    player:SetAttribute("WormHooks",saved.Faction=="Fremen")
+   end
+   player:SetAttribute("Spice",math.max(0,tonumber(saved.Spice) or 0))
+   player:SetAttribute("Credits",math.max(0,tonumber(saved.Credits) or 0))
+   player:SetAttribute("ContractsCompleted",math.max(0,tonumber(saved.ContractsCompleted) or 0))
+   if type(saved.Campaigns)=="table" then
+    for faction in pairs(factions) do
+     local c=saved.Campaigns[faction]
+     if type(c)=="table" then
+      player:SetAttribute(campaignAttribute(faction,"Step"),math.clamp(tonumber(c.Step) or 1,1,10))
+      player:SetAttribute(campaignAttribute(faction,"Progress"),math.max(0,tonumber(c.Progress) or 0))
+      player:SetAttribute(campaignAttribute(faction,"StartedAt"),math.max(0,tonumber(c.StartedAt) or os.time()))
+     end
+    end
+   elseif factions[saved.Faction] then
+    local f=saved.Faction; local step=math.clamp(tonumber(saved.MissionStep) or 1,1,10)
+    player:SetAttribute(campaignAttribute(f,"Step"),step)
+    player:SetAttribute(campaignAttribute(f,"Progress"),math.clamp(tonumber(saved.MissionProgress) or 0,0,missionsByFaction[f][step].Target))
+    player:SetAttribute(campaignAttribute(f,"StartedAt"),os.time())
+   end
+   applyMission(player,true); resetExpiredMission(player); spawnFor(player)
+  elseif not ok then warn("No se pudo cargar el progreso de "..player.Name..": "..tostring(saved)) end
+ end)
+ player.CharacterAdded:Connect(function(character)
+  nightAliveSince[player]=nil; player:SetAttribute("NightSurvived",false); releaseWormRider(player)
+  task.wait(0.25); local spawn=spawnFor(player); local humanoid=character:FindFirstChildOfClass("Humanoid")
+  if humanoid then humanoid.MaxHealth=120; humanoid.Health=120 end
+  if spawn and character:FindFirstChild("HumanoidRootPart") then character:PivotTo(spawn.CFrame+Vector3.new(0,5,0)) end
+ end)
 end)
-
 local function savePlayer(player)
-    local data = {Faction = player:GetAttribute("Faction"), Spice = player:GetAttribute("Spice") or 0,
-        Credits = player:GetAttribute("Credits") or 0, MissionStep = player:GetAttribute("MissionStep") or 1,
-        MissionProgress = player:GetAttribute("MissionProgress") or 0,
-        ContractsCompleted = player:GetAttribute("ContractsCompleted") or 0}
-    local ok, err = pcall(function()
-        progressStore:UpdateAsync("player_" .. player.UserId, function() return data end)
-    end)
-    if not ok then warn("No se pudo guardar el progreso de " .. player.Name .. ": " .. tostring(err)) end
+ local campaigns={}
+ for faction in pairs(factions) do campaigns[faction]={
+  Step=tonumber(player:GetAttribute(campaignAttribute(faction,"Step"))) or 1,
+  Progress=tonumber(player:GetAttribute(campaignAttribute(faction,"Progress"))) or 0,
+  StartedAt=tonumber(player:GetAttribute(campaignAttribute(faction,"StartedAt"))) or os.time()} end
+ local cur=getCampaign(player,player:GetAttribute("Faction"))
+ local data={Faction=player:GetAttribute("Faction"),Spice=player:GetAttribute("Spice") or 0,
+  Credits=player:GetAttribute("Credits") or 0,ContractsCompleted=player:GetAttribute("ContractsCompleted") or 0,
+  Campaigns=campaigns,MissionStep=cur.Step,MissionProgress=cur.Progress}
+ local ok,err=pcall(function() progressStore:UpdateAsync("player_"..player.UserId,function() return data end) end)
+ if not ok then warn("No se pudo guardar el progreso de "..player.Name..": "..tostring(err)) end
 end
+
 Players.PlayerRemoving:Connect(function(player)
+    releaseWormRider(player)
     savePlayer(player)
     lastAttack[player] = nil
     lastTravel[player] = nil
     lastDodge[player] = nil
     lastWater[player] = nil
     nightAliveSince[player] = nil
+    releaseWormRider(player)
 end)
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do savePlayer(player) end
@@ -328,7 +393,8 @@ task.spawn(function()
             if not root or (root.Position - panel.Position).Magnitude > prompt.MaxActivationDistance + 3 then return end
             local step = player:GetAttribute("MissionStep") or 1
             if step ~= 10 then
-                notify(player, "Aún no puedes entregar la cadena. Objetivo " .. step .. "/10: " .. missions[step])
+                local mission = currentMission(player)
+                notify(player, "Aún no puedes entregar la cadena. Objetivo " .. step .. "/10: " .. mission.Title)
                 return
             end
             progressMission(player, "FinishContract", 1)
@@ -404,7 +470,8 @@ task.spawn(function()
             end
             if not protector then
                 local step = player:GetAttribute("MissionStep") or 1
-                notify(player, "Guía de " .. faction .. ": " .. (guidance[step] or "Consulta el tablón de tu casa."))
+                local mission = currentMission(player)
+                notify(player, "Guía de " .. faction .. ": " .. (mission.Description or guidance[step] or "Consulta el tablón de tu casa."))
                 return
             end
             local now = os.clock()
@@ -477,9 +544,20 @@ task.spawn(function()
 end)
 
 remote.OnServerEvent:Connect(function(player, action, arg)
-    if action == "Faction" and factions[arg] then
+ if action=="WormSteer" then
+  local state=wormRiders[player]
+  if state and state.Rider==player and typeof(arg)=="Vector3" then
+   local d=Vector3.new(math.clamp(arg.X,-1,1),0,math.clamp(arg.Z,-1,1))
+   if d.Magnitude>1 then d=d.Unit end; state.Steering=d; wormSteering[player]=d
+  end
+  return
+ elseif action=="WormDismount" then releaseWormRider(player); return
+ elseif action == "Faction" and factions[arg] then
         player:SetAttribute("Faction", arg)
         player:SetAttribute("Equipment", loadouts[arg])
+        player:SetAttribute("WormHooks", arg == "Fremen")
+        applyMission(player, true)
+        resetExpiredMission(player)
         local spawn = spawnFor(player)
         if spawn and player.Character then player.Character:PivotTo(spawn.CFrame + Vector3.new(0, 5, 0)) end
         notify(player, "Facción: " .. arg)
@@ -528,6 +606,8 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         }
         local now = os.clock()
         if not destinations[arg] then return end
+        if workspace:GetAttribute("StormActive") then notify(player, "No se puede viajar durante una tormenta activa"); return end
+        if player:GetAttribute("WormRiding") then notify(player, "Desmonta de Shai-Hulud antes de viajar"); return end
         if now - (lastTravel[player] or 0) < 60 then
             notify(player, "El navegador estelar necesita 60 segundos para recalibrarse")
             return
@@ -607,6 +687,11 @@ remote.OnServerEvent:Connect(function(player, action, arg)
             end
         end
     end
+end)
+
+-- Revisión de caducidad fuera de las interacciones del jugador.
+task.spawn(function()
+ while true do for _,player in ipairs(Players:GetPlayers()) do resetExpiredMission(player) end task.wait(30) end
 end)
 
 -- Día de seis minutos y noche de cuatro minutos, con tormentas únicamente nocturnas.
@@ -887,8 +972,9 @@ task.spawn(function()
     end
     while true do
         for _, player in ipairs(Players:GetPlayers()) do
-            local step = player:GetAttribute("MissionStep") or 1
-            local currentAction = missionActions[step]
+            resetExpiredMission(player)
+            local mission = currentMission(player)
+            local currentAction = mission.Action
             if currentAction == "ReachSpice" then
                 local destination = findSpiceDestination()
                 if destination and near(player, destination, 140) then progressMission(player, currentAction) end
@@ -896,11 +982,13 @@ task.spawn(function()
                 local shelter = zones:FindFirstChild("RefugiosDesierto")
                 local building = shelter and (shelter:FindFirstChild("Refugio de tormenta") or shelter:FindFirstChild("Marcador de zona"))
                 if building and near(player, building, 70) then progressMission(player, currentAction) end
-            elseif currentAction == "ReachArrakeen" or currentAction == "ReachShieldWall" then
-                local name = currentAction == "ReachArrakeen" and "Arrakeen" or "MurallaEscudo"
-                local region = zones:FindFirstChild(name)
-                local marker = region and (region:FindFirstChild("Marcador de zona") or region)
-                if marker and near(player, marker, 120) then progressMission(player, currentAction) end
+            elseif currentAction=="ReachArrakeen" or currentAction=="ReachShieldWall"
+                or currentAction=="ReachSietchTabr" or currentAction=="ReachCaladan" or currentAction=="ReachPuebloHarko" then
+                local names={ReachArrakeen="Arrakeen",ReachShieldWall="MurallaEscudo",ReachSietchTabr="SietchTabr",
+                    ReachCaladan="Caladan",ReachPuebloHarko="PuebloHarko"}
+                local region=zones:FindFirstChild(names[currentAction])
+                local marker=region and (region:FindFirstChild("Marcador de zona") or region)
+                if marker and near(player,marker,140) then progressMission(player,currentAction) end
             elseif currentAction == "ReturnCamp" then
                 local camp = map:FindFirstChild(player:GetAttribute("Faction") or "Fremen")
                 local spawn
