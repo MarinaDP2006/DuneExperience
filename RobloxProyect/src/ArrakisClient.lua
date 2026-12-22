@@ -469,7 +469,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         local seat = humanoid and humanoid.SeatPart
         local vehicle = seat and seat:FindFirstAncestorOfClass("Model")
-        if seat and seat.Name == "PilotSeat" and vehicle and vehicle.Name == "Ornitóptero" then
+        if seat and seat.Name == "PilotSeat" and vehicle and (vehicle.Name == "Ornitóptero" or vehicle.Name == "Cosechadora pilotable" or vehicle.Name == "Nave grande") then
             remote:FireServer("Flight", input.KeyCode == Enum.KeyCode.Space and 1 or -1)
             return
         end
@@ -492,7 +492,7 @@ UserInputService.InputEnded:Connect(function(input)
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         local seat = humanoid and humanoid.SeatPart
         local vehicle = seat and seat:FindFirstAncestorOfClass("Model")
-        if seat and seat.Name == "PilotSeat" and vehicle and vehicle.Name == "Ornitóptero" then
+        if seat and seat.Name == "PilotSeat" and vehicle and (vehicle.Name == "Ornitóptero" or vehicle.Name == "Cosechadora pilotable" or vehicle.Name == "Nave grande") then
             remote:FireServer("Flight", 0)
         end
     end
