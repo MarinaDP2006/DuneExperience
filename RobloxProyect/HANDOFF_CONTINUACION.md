@@ -24,29 +24,32 @@
 - Facciones Fremen, Atreides y Harkonnen, equipo y perfiles de combate por casa.
 - HUD en español con salud, misión, recursos, brújula/región cercana, selección de casa, mapa de rutas, inventario informativo y panel accesible (tamaño de texto/alto contraste); controles táctiles visibles para mapa/equipo y controles de teclado.
 - Especia recogible y regenerada, venta en el mercader con validación de recursos, créditos, descanso y persistencia de facción, recursos, paso y progreso parcial del contrato mediante DataStore.
-- Campo de especia de respaldo si el mapa no aporta uno explícito; la detección de destino reconoce campo, depósito y recolector de especia.
+- Comerciantes humanoides en las tres bases, con mostrador y prompt de venta. Cada unidad de especia se convierte en 10 créditos del juego y avanza el objetivo de venta cuando corresponde. No hay Robux, VIP ni monetización añadidos.
+- Campo de especia de respaldo si el mapa no aporta uno explícito; la detección de destino reconoce campo, depósito y recolector de especia. La distribución de melange se extiende por la superficie horizontal del campo.
 - Ciclo día/noche, tormenta nocturna con daño fuera de refugios, refugios, esquiva, escudo y uso de destiltraje.
 - Thumper que atrae al gusano, combate con NPC hostiles y recompensa de créditos al derrotar guardias.
-- Protectores aliados y guías para las tres facciones. Los protectores patrullan, persiguen a facciones enemigas y pueden reabastecer a los miembros de su casa; los guías describen el objetivo actual.
+- Dos protectores aliados y un guía por facción. Los protectores patrullan, persiguen a facciones enemigas y pueden reabastecer a los miembros de su casa; los guías describen el objetivo actual. Los guías y comerciantes no son combatientes.
 - Tablón de contratos en cada base con entrega manual y comprobación de facción/paso por el servidor. El décimo objetivo ya no se completa por mera proximidad al spawn.
 - Diez pasos de contrato con comprobaciones del lado del servidor: alcanzar el campo/recolector de especia, recolectar cinco unidades, vender tres, refugiarse durante la tormenta, activar el thumper, sobrevivir la noche, visitar Arrakeen, llegar a las rocas de Muralla Escudo, regresar al puesto y entregar en el tablón.
+- La visita a Muralla Escudo comprueba proximidad a las formaciones de roca; su viaje rápido intenta dejar al jugador fuera de la roca más cercana, no en el centro vacío del modelo.
 - Rover y ornitóptero pilotables, destinos/portales entre Caladan y Arrakeen, viaje con espera.
 
 ## Última actualización guardada
 
-- Se añadieron NPC aliados para Fremen, Atreides y Harkonnen, guías por objetivo y tablones de entrega de contratos en las tres bases.
-- El progreso parcial y el contador de contratos entregados se guardan en DataStore y se muestran en el inventario.
-- Se corrigió la comprobación de Muralla Escudo para medir proximidad a las formaciones de roca de su modelo, incluso si no existe un marcador dedicado.
-- Se corrigió la distribución de melange sobre el campo horizontal y la altura del campo de respaldo.
-- Se amplió la búsqueda del objetivo de especia para reconocer también `Recolector de especia`.
-- Las fuentes se integraron en el único `.rbxl` existente mediante GitHub Actions. El constructor verifica los bloques Source y conserva los demás chunks del place. La ejecución de integración más reciente terminó correctamente.
+- Se añadieron NPC aliados para las tres casas: dos protectores y un guía por facción.
+- Se añadieron comerciantes humanoides en Fremen, Atreides y Harkonnen. Comparten la misma función de venta validada del mercader existente y no son objetivos de combate.
+- El progreso parcial, el paso de contrato y el contador de cadenas entregadas se guardan en DataStore y se muestran en el inventario.
+- El tablón de cada base requiere interacción manual para entregar el décimo objetivo; el regreso al puesto es un paso separado.
+- Se corrigió la comprobación de Muralla Escudo para medir proximidad a las formaciones de roca de su modelo, incluso si no existe un marcador dedicado. El viaje rápido a esa región utiliza una roca cercana y un punto exterior de aproximación.
+- Se corrigió la distribución de melange sobre el campo horizontal, la altura del campo de respaldo y la búsqueda del objetivo `Recolector de especia`.
+- Las fuentes se integraron en el único `.rbxl` existente mediante GitHub Actions. La última ejecución de sincronización de place terminó correctamente y el constructor verificó los bloques Source antes de guardar. Los demás chunks se conservaron.
 - **No se ha iniciado Play ni se ha verificado el comportamiento en ejecución de Roblox Studio.** El empaquetado correcto no demuestra que las interacciones, NPC, DataStore, vehículos o colisiones funcionen dentro del motor.
 - El mapa sigue siendo una pasada provisional. La construcción artística final continúa delegada.
 
 ## Tareas pendientes
 
 1. Recibir el mapa de la otra IA y revisar que cubra toda la base, mantenga las regiones, marcadores, rutas, spawns e interacciones y siga las referencias del PDF.
-2. En Roblox Studio, revisar Output y probar en entorno controlado los NPC, prompts, los diez contratos, venta, refugio/tormenta, thumper, supervivencia nocturna, respawn por facción, DataStore, vehículos, portales, colisiones y rendimiento.
+2. En Roblox Studio, revisar Output y probar en entorno controlado los NPC, prompts, los diez contratos, venta, refugio/tormenta, thumper, supervivencia nocturna, respawn por facción, DataStore, comerciantes, vehículos, portales, colisiones y rendimiento.
 3. Corregir cualquier error de ejecución y ajustar la UI para distintos tamaños de pantalla.
 4. Cuando mapa y funciones estén listos, guardar el place original y obtener capturas reales generales y cercanas en `assets/capturas-funcionamiento`.
 5. Solo después de completar y revisar todo, avisar a la usuaria para que lo pruebe. No publicar.

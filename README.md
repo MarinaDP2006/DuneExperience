@@ -15,13 +15,13 @@ Proyecto Roblox Studio. El juego conserva el nombre **Dune Experience** y se act
 
 ## Funcionalidad en las fuentes actuales
 
-Incluye facciones Fremen, Atreides y Harkonnen; HUD adaptable; recolección y venta validada de especia; créditos y DataStore; ciclo día/noche y tormenta; refugios; esquiva, escudo y destiltraje; thumper y Shai-Hulud; vehículos, portales y viaje rápido; guardias hostiles; protectores y guías aliados para las tres casas; y una cadena de diez objetivos con tablón de entrega, validación en servidor y guardado del progreso parcial.
+Incluye facciones Fremen, Atreides y Harkonnen; HUD adaptable; recolección y venta validada de especia; comerciantes humanoides en las tres bases; créditos y DataStore; ciclo día/noche y tormenta; refugios; esquiva, escudo y destiltraje; thumper y Shai-Hulud; vehículos, portales y viaje rápido; guardias hostiles; protectores y guías aliados para las tres casas; y una cadena de diez objetivos con tablón de entrega, validación en servidor y guardado del progreso parcial.
 
 ## Estado
 
-El mapa sigue siendo provisional y está delegado a otra IA. Los scripts se han sincronizado en el place original mediante GitHub Actions y se ha validado la integridad de los bloques Source. **Todavía no se ha probado el comportamiento en Play de Roblox Studio**, por lo que no se considera terminado ni listo para publicar.
+Los scripts y las últimas mejoras se han sincronizado en el place original mediante GitHub Actions. El empaquetado valida la integridad de los bloques Source y conserva los demás chunks del archivo. **Todavía no se ha probado el comportamiento en Play de Roblox Studio**, por lo que no se considera terminado ni listo para publicar.
 
-No crear otra experience/place, no cambiar el nombre, no publicar el juego y no añadir compras, VIP ni monetización sin aprobación explícita.
+El mapa sigue siendo provisional y está delegado a otra IA. No crear otra experience/place, no cambiar el nombre, no publicar el juego y no añadir compras, VIP ni monetización sin aprobación explícita.
 
 ## Abrir en Studio
 
