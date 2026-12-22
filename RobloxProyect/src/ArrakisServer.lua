@@ -861,70 +861,173 @@ task.spawn(function()
         createShard(position)
     end
 
-    -- Thumper interactivo y encuentro breve de Shai-Hulud a escala monumental.
+    -- Thumper interactivo y Shai-Hulud articulado a escala monumental.
     local oldThumper = map:FindFirstChild("Thumper")
     if oldThumper then oldThumper:Destroy() end
     local thumper = Instance.new("Model")
     thumper.Name = "Thumper"
     thumper.Parent = map
     local base = Instance.new("Part")
-    base.Name = "Base del thumper"; base.Shape = Enum.PartType.Cylinder
-    base.Size = Vector3.new(12, 3, 12); base.CFrame = CFrame.new(deposit.Position.X + 80, groundY + 2, deposit.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
-    base.Anchored = true; base.Material = Enum.Material.Metal; base.Color = Color3.fromRGB(57, 55, 49); base.Parent = thumper
+    base.Name = "Base del thumper"
+    base.Shape = Enum.PartType.Cylinder
+    base.Size = Vector3.new(12, 3, 12)
+    base.CFrame = CFrame.new(deposit.Position.X + 80, groundY + 2, deposit.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
+    base.Anchored = true
+    base.Material = Enum.Material.Metal
+    base.Color = Color3.fromRGB(57, 55, 49)
+    base.Parent = thumper
     local striker = Instance.new("Part")
-    striker.Name = "Piston"; striker.Size = Vector3.new(4, 17, 4); striker.Position = base.Position + Vector3.new(0, 9, 0)
-    striker.Anchored = true; striker.Material = Enum.Material.Metal; striker.Color = Color3.fromRGB(140, 103, 56); striker.Parent = thumper
+    striker.Name = "Piston"
+    striker.Size = Vector3.new(4, 17, 4)
+    striker.Position = base.Position + Vector3.new(0, 9, 0)
+    striker.Anchored = true
+    striker.Material = Enum.Material.Metal
+    striker.Color = Color3.fromRGB(140, 103, 56)
+    striker.Parent = thumper
     local prompt = Instance.new("ProximityPrompt")
-    prompt.ActionText = "Activar pulso"; prompt.ObjectText = "Thumper fremen"; prompt.HoldDuration = 1.5
-    prompt.MaxActivationDistance = 14; prompt.Parent = striker
+    prompt.ActionText = "Activar pulso"
+    prompt.ObjectText = "Thumper fremen"
+    prompt.HoldDuration = 1.5
+    prompt.MaxActivationDistance = 14
+    prompt.Parent = striker
     local active = false
-    prompt.Triggered:Connect(function(player)
-        if active then notify(player, "El thumper está atrayendo al gusano"); return end
-        active = true; prompt.Enabled = false
-        progressMission(player, "Thumper", 1)
-        notify(player, "Pulso sísmico activo: ¡aléjate del campo!")
+
+    local function spawnWorm()
         local worm = Instance.new("Model")
         worm.Name = "Shai-Hulud"
+        worm:SetAttribute("Mountable", true)
         worm.Parent = workspace
         local segments = {}
-        for i = 1, 14 do
+        for i = 1, 20 do
             local segment = Instance.new("Part")
-            segment.Name = i == 1 and "Cabeza de Shai-Hulud" or "Anillo de Shai-Hulud"
+            segment.Name = i == 1 and "Cabeza de Shai-Hulud" or ("Anillo de Shai-Hulud " .. i)
             segment.Shape = Enum.PartType.Ball
-            segment.Size = Vector3.new(i == 1 and 42 or 34, i == 1 and 38 or 31, 40)
-            segment.Anchored = true; segment.CanCollide = false
+            local diameter = i == 1 and 54 or math.max(24, 42 - i * 0.65)
+            segment.Size = Vector3.new(diameter, diameter * 0.88, diameter)
+            segment.Anchored = true
+            segment.CanCollide = false
+            segment.CastShadow = true
             segment.Material = Enum.Material.Sandstone
-            segment.Color = Color3.fromRGB(147 + (i % 3) * 8, 111 + (i % 3) * 6, 74)
+            segment.Color = Color3.fromRGB(145 + (i % 3) * 9, 108 + (i % 3) * 7, 72)
             segment.Parent = worm
             segments[i] = segment
         end
+        local dustAttachment = Instance.new("Attachment")
+        dustAttachment.Name = "Estela de arena"
+        dustAttachment.Parent = segments[1]
+        local dust = Instance.new("ParticleEmitter")
+        dust.Name = "Nube de arena"
+        dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+        dust.Color = ColorSequence.new(Color3.fromRGB(190, 151, 105), Color3.fromRGB(118, 91, 67))
+        dust.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 1)})
+        dust.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 12), NumberSequenceKeypoint.new(1, 34)})
+        dust.Lifetime = NumberRange.new(1.2, 2.8)
+        dust.Speed = NumberRange.new(12, 24)
+        dust.SpreadAngle = Vector2.new(180, 180)
+        dust.Rate = 85
+        dust.Parent = dustAttachment
+
+        local mouth = Instance.new("Part")
+        mouth.Name = "Boca en sombra"
+        mouth.Shape = Enum.PartType.Ball
+        mouth.Size = Vector3.new(25, 24, 25)
+        mouth.Anchored = true
+        mouth.CanCollide = false
+        mouth.Material = Enum.Material.Slate
+        mouth.Color = Color3.fromRGB(25, 22, 19)
+        mouth.Parent = worm
+
+        local mountPrompt = Instance.new("ProximityPrompt")
+        mountPrompt.Name = "AnclarGanchos"
+        mountPrompt.ActionText = "Anclar ganchos y montar"
+        mountPrompt.ObjectText = "Shai-Hulud"
+        mountPrompt.HoldDuration = 1
+        mountPrompt.MaxActivationDistance = 30
+        mountPrompt.RequiresLineOfSight = false
+        mountPrompt.Parent = segments[1]
+
+        local state = {Model = worm, Rider = nil, Steering = Vector3.zero}
+        mountPrompt.Triggered:Connect(function(player)
+            if player:GetAttribute("Faction") ~= "Fremen" or player:GetAttribute("WormHooks") ~= true then
+                notify(player, "Solo una persona Fremen con ganchos puede anclarse a Shai-Hulud.")
+                return
+            end
+            if state.Rider then notify(player, "Shai-Hulud ya lleva un jinete."); return end
+            local character = player.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if not humanoid or not root or humanoid.Health <= 0 then return end
+            state.Rider = player
+            state.Steering = Vector3.zero
+            wormRiders[player] = state
+            player:SetAttribute("WormRiding", true)
+            humanoid.AutoRotate = false
+            humanoid.PlatformStand = true
+            notify(player, "Te has anclado a Shai-Hulud. WASD dirige el recorrido; Espacio permite desmontar.")
+        end)
+
         task.spawn(function()
-            local start = base.Position + Vector3.new(-260, 15, -90)
-            local finish = base.Position + Vector3.new(260, 15, 90)
-            local direction = (finish - start).Unit
-            local hitPlayers = {}
-            for frame = 1, 120 do
-                local head = start:Lerp(finish, frame / 120)
-                for i, segment in ipairs(segments) do
-                    local offset = (i - 1) * 21
-                    local center = head - direction * offset
-                    segment.Position = center + Vector3.new(0, math.sin(frame * 0.11 + i * 0.4) * 5, math.cos(frame * 0.07 + i * 0.35) * 3)
-                end
-                for _, target in ipairs(Players:GetPlayers()) do
-                    if not hitPlayers[target] then
-                        local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-                        local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-                        if root and humanoid and humanoid.Health > 0 and (root.Position - segments[1].Position).Magnitude < 42 then
-                            hitPlayers[target] = true; humanoid:TakeDamage(70)
+            local currentHead = base.Position + Vector3.new(-310, 18, -95)
+            local direction = Vector3.new(1, 0, 0.18).Unit
+            local hitCooldown = {}
+            for frame = 1, 260 do
+                if not worm.Parent then break end
+                local rider = state.Rider
+                if rider then
+                    local riderCharacter = rider.Character
+                    local riderHumanoid = riderCharacter and riderCharacter:FindFirstChildOfClass("Humanoid")
+                    if not rider.Parent or not riderHumanoid or riderHumanoid.Health <= 0 then
+                        releaseWormRider(rider)
+                    else
+                        local steering = state.Steering or Vector3.zero
+                        if steering.Magnitude > 0.05 then
+                            local right = Vector3.new(-direction.Z, 0, direction.X)
+                            local desired = direction + right * steering.X * 0.16 - direction * steering.Z * 0.08
+                            if desired.Magnitude > 0.01 then direction = desired.Unit end
                         end
                     end
                 end
-                task.wait(0.25)
+                currentHead += direction * 5.2
+                for i, segment in ipairs(segments) do
+                    local behind = (i - 1) * 19
+                    local sway = math.sin(frame * 0.09 - i * 0.42) * (i == 1 and 2 or 5)
+                    segment.Position = currentHead - direction * behind
+                        + Vector3.new(0, math.sin(frame * 0.1 - i * 0.3) * 5 + sway, 0)
+                end
+                mouth.Position = segments[1].Position + direction * 19 + Vector3.new(0, -4, 0)
+                if state.Rider and state.Rider.Character then
+                    local riderCharacter = state.Rider.Character
+                    local ridePosition = segments[1].Position + Vector3.new(0, 38, 0) - direction * 8
+                    riderCharacter:PivotTo(CFrame.lookAt(ridePosition, ridePosition + direction))
+                end
+                for _, target in ipairs(Players:GetPlayers()) do
+                    if target ~= state.Rider then
+                        local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+                        local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+                        local distance = root and (root.Position - segments[1].Position).Magnitude
+                        if root and humanoid and humanoid.Health > 0 and distance < 38
+                            and os.clock() - (hitCooldown[target] or 0) > 3 then
+                            hitCooldown[target] = os.clock()
+                            humanoid:TakeDamage(35)
+                            notify(target, "Shai-Hulud ha pasado cerca. Busca terreno rocoso o el refugio.")
+                        end
+                    end
+                end
+                task.wait(0.12)
             end
-            worm:Destroy()
-            task.wait(60)
+            if state.Rider then releaseWormRider(state.Rider) end
+            if worm.Parent then worm:Destroy() end
+            task.wait(75)
             if thumper.Parent then active = false; prompt.Enabled = true end
         end)
+    end
+    prompt.Triggered:Connect(function(player)
+        if active then notify(player, "El thumper está atrayendo al gusano."); return end
+        active = true
+        prompt.Enabled = false
+        progressMission(player, "Thumper", 1)
+        notify(player, "Pulso sísmico activo: Shai-Hulud se acerca al Erg.")
+        spawnWorm()
     end)
 end)
 
