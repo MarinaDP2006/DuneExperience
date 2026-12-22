@@ -273,7 +273,7 @@ end
 local vehiclePoint = Vector3.new(foundation.Position.X + foundation.Size.X * 0.2, floorY + 1, foundation.Position.Z + foundation.Size.Z * 0.11)
 makeVehicle("Ornitóptero", vehiclePoint, true)
 makeVehicle("Rover", vehiclePoint + Vector3.new(0, 0, 44), false)
-sandbike=makeSandbike(vehiclePoint + Vector3.new(38, 0, 56))
+local sandbike = makeSandbike(vehiclePoint + Vector3.new(38, 0, 56))
 
 local zonesForVehicles = map:FindFirstChild("Zonas del plan")
 local function regionMarkerPosition(regionName, fallback)
