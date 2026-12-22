@@ -34,7 +34,7 @@ El servidor genera NPC aliados y comerciantes en las bases, patrullas en Pueblo 
 
 ## Shai-Hulud
 
-El thumper atrae un gusano articulado de 20 segmentos con una estela de arena. El prompt de montura solo permite montar a una persona Fremen con el atributo `WormHooks`. WASD cambia la dirección del recorrido y Espacio desmonta. Hay que comprobar en Studio su escala, trayectoria, posición del jinete, colisiones y coste de partículas.
+El thumper atrae un gusano articulado de 20 segmentos con una estela de arena. El prompt de montura solo permite montar a una persona Fremen con el atributo `WormHooks`. WASD cambia la dirección del recorrido y Espacio desmonta. Se generan tres cubiertas rocosas en el Erg; el servidor reconoce su volumen interior, el bunker y el interior de la nave como refugios para sobrevivir al paso del gusano. Hay que comprobar en Studio su escala, trayectoria, posición del jinete, colisiones y coste de partículas.
 
 ## Tormenta de Coriolis
 
