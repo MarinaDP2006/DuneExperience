@@ -90,8 +90,12 @@ local function wedge(parent, name, size, pos, color, material, yaw, pitch, roll)
 end
 
 local function cylinder(parent, name, size, pos, color, material, yaw, transparency, canCollide)
-    return makePart(parent, name, size,
-        CFrame.new(pos) * CFrame.Angles(math.rad(90), math.rad(yaw or 0), 0),
+    -- Part cylinders run along local X. Swap X/Y and rotate 90 degrees so the
+    -- requested size is the visible world-space bounding box (vertical columns,
+    -- flat cistern rims and landing-pad discs all use the same helper).
+    local localSize = Vector3.new(size.Y, size.X, size.Z)
+    local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw or 0), 0) * CFrame.Angles(0, 0, math.rad(90))
+    return makePart(parent, name, localSize, cf,
         color, material or Enum.Material.Metal, Enum.PartType.Cylinder, transparency, canCollide)
 end
 
@@ -363,8 +367,9 @@ for i = 1, 22 do
 end
 
 -- Hagga Basin: a broad impact bowl with concentric sediment rims and a mineral floor.
-Terrain:FillBall(P.Hagga + Vector3.new(0, u(15), 0), u(178), Enum.Material.Air)
-Terrain:FillBall(P.Hagga + Vector3.new(0, u(-8), 0), u(122), Enum.Material.Sand)
+-- Carve only the upper ground layer, leaving the lower bedrock intact.
+Terrain:FillBall(P.Hagga + Vector3.new(0, u(132), 0), u(150), Enum.Material.Air)
+Terrain:FillBall(P.Hagga + Vector3.new(0, u(-36), 0), u(82), Enum.Material.Sand)
 for ring = 1, 3 do
     local radius = u(154 + ring * 31)
     for i = 1, 24 do
