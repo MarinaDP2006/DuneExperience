@@ -332,6 +332,7 @@ local function makeHarvester(position)
     pcall(function() root:SetNetworkOwner(nil) end)
 
     -- Recogida automática de melange al rozar los fragmentos con la boca recolectora.
+    local collectMelange
     local function respawnMelange(positionAt)
         local shard = Instance.new("Part")
         shard.Name = "Melange"
@@ -354,7 +355,7 @@ local function makeHarvester(position)
         end)
         return shard
     end
-    local function collectMelange(player, shard)
+    collectMelange = function(player, shard)
         if not player or not player.Parent or not shard or not shard.Parent or shard:GetAttribute("Claimed") then return end
         local originalPosition = shard.Position
         shard:SetAttribute("Claimed", true)
