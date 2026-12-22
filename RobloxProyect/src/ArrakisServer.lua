@@ -1090,6 +1090,54 @@ task.spawn(function()
     prompt.Parent = striker
     local active = false
 
+    -- Cubiertas rocosas en el Erg: proporcionan refugio físico frente al paso del gusano.
+    local rockShelters = map:FindFirstChild("RefugiosRocosos") or Instance.new("Folder")
+    rockShelters.Name = "RefugiosRocosos"
+    rockShelters.Parent = map
+    local rockOffsets = {
+        Vector3.new(-175, 0, -70),
+        Vector3.new(45, 0, 145),
+        Vector3.new(265, 0, -45),
+    }
+    for index, offset in ipairs(rockOffsets) do
+        local shelterName = "Cubierta rocosa " .. index
+        if not rockShelters:FindFirstChild(shelterName) then
+            local shelter = Instance.new("Model")
+            shelter.Name = shelterName
+            shelter.Parent = rockShelters
+            local center = Vector3.new(deposit.Position.X, groundY, deposit.Position.Z) + offset
+            local function rockPart(name, size, position, color)
+                local part = Instance.new("Part")
+                part.Name = name
+                part.Size = size
+                part.Position = position
+                part.Anchored = true
+                part.Material = Enum.Material.Slate
+                part.Color = color or Color3.fromRGB(92, 83, 72)
+                part.TopSurface = Enum.SurfaceType.Smooth
+                part.BottomSurface = Enum.SurfaceType.Smooth
+                part.Parent = shelter
+                return part
+            end
+            rockPart("Pilar de roca izquierdo", Vector3.new(17, 30, 40), center + Vector3.new(-25, 15, 0))
+            rockPart("Pilar de roca derecho", Vector3.new(17, 30, 40), center + Vector3.new(25, 15, 0))
+            rockPart("Dintel natural", Vector3.new(68, 13, 44), center + Vector3.new(0, 34, 0), Color3.fromRGB(105, 94, 80))
+            rockPart("Fondo de roca", Vector3.new(7, 24, 40), center + Vector3.new(0, 12, 17), Color3.fromRGB(75, 70, 63))
+            local safeVolume = Instance.new("Part")
+            safeVolume.Name = "Refugio rocoso seguro"
+            safeVolume.Size = Vector3.new(40, 18, 30)
+            safeVolume.Position = center + Vector3.new(0, 9, -4)
+            safeVolume.Anchored = true
+            safeVolume.Transparency = 1
+            safeVolume.CanCollide = false
+            safeVolume.CanTouch = false
+            safeVolume.CanQuery = false
+            safeVolume:SetAttribute("RockSafe", true)
+            safeVolume:SetAttribute("StormSafeZone", true)
+            safeVolume.Parent = shelter
+        end
+    end
+
     local function spawnWorm()
         local worm = Instance.new("Model")
         worm.Name = "Shai-Hulud"
@@ -1143,6 +1191,36 @@ task.spawn(function()
         mountPrompt.MaxActivationDistance = 30
         mountPrompt.RequiresLineOfSight = false
         mountPrompt.Parent = segments[1]
+
+        local wormSafeParts = {}
+        for _, item in ipairs(map:GetDescendants()) do
+            if item:IsA("BasePart") and (item:GetAttribute("RockSafe") == true or item:GetAttribute("StormSafeZone") == true) then
+                table.insert(wormSafeParts, item)
+            end
+        end
+        local function isInsidePart(part, point)
+            local localPoint = part.CFrame:PointToObjectSpace(point)
+            return math.abs(localPoint.X) <= part.Size.X * 0.5
+                and math.abs(localPoint.Y) <= part.Size.Y * 0.5
+                and math.abs(localPoint.Z) <= part.Size.Z * 0.5
+        end
+        local function isWormSafe(root)
+            for _, safePart in ipairs(wormSafeParts) do
+                if safePart.Parent and isInsidePart(safePart, root.Position) then return true end
+            end
+            local activities = map:FindFirstChild("ArrakisActivities")
+            local ship = activities and activities:FindFirstChild("Nave grande")
+            if ship and ship:IsA("Model") then
+                local boxCFrame, boxSize = ship:GetBoundingBox()
+                local p = boxCFrame:PointToObjectSpace(root.Position)
+                if math.abs(p.X) <= boxSize.X * 0.5
+                    and math.abs(p.Y) <= boxSize.Y * 0.5
+                    and math.abs(p.Z) <= boxSize.Z * 0.5 then
+                    return true
+                end
+            end
+            return false
+        end
 
         local state = {Model = worm, Rider = nil, Steering = Vector3.zero}
         mountPrompt.Triggered:Connect(function(player)
@@ -1203,11 +1281,14 @@ task.spawn(function()
                         local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
                         local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
                         local distance = root and (root.Position - segments[1].Position).Magnitude
-                        if root and humanoid and humanoid.Health > 0 and distance < 38
-                            and os.clock() - (hitCooldown[target] or 0) > 3 then
-                            hitCooldown[target] = os.clock()
-                            humanoid:TakeDamage(35)
-                            notify(target, "Shai-Hulud ha pasado cerca. Busca terreno rocoso o el refugio.")
+                        if root and humanoid and humanoid.Health > 0 and distance < 38 then
+                            if isWormSafe(root) then
+                                hitCooldown[target] = os.clock()
+                            elseif os.clock() - (hitCooldown[target] or 0) > 3 then
+                                hitCooldown[target] = os.clock()
+                                humanoid:TakeDamage(35)
+                                notify(target, "Shai-Hulud ha pasado cerca. Busca una cubierta rocosa, el refugio o la nave.")
+                            end
                         end
                     end
                 end
