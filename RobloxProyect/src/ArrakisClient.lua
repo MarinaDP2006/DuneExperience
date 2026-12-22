@@ -228,6 +228,21 @@ label(inventory, "InventoryTitle", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 0,
 local inventoryContents = label(inventory, "Contents", UDim2.fromOffset(14, 48), UDim2.new(1, -28, 1, -58), "", 16)
 inventoryContents.TextXAlignment = Enum.TextXAlignment.Left
 inventoryContents.TextYAlignment = Enum.TextYAlignment.Top
+local function utilityButton(name, text, x, callback)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Position = UDim2.fromOffset(x, 174)
+    button.Size = UDim2.fromOffset(92, 38)
+    button.Text = text
+    button.TextColor3 = gold
+    button.TextSize = 12
+    button.Font = Enum.Font.GothamBold
+    button.Parent = gui
+    decorate(button, teal)
+    button.Activated:Connect(callback)
+end
+utilityButton("MapToggle", "M  MAPA", 196, function() map.Visible = not map.Visible end)
+utilityButton("InventoryToggle", "I  EQUIPO", 296, function() inventory.Visible = not inventory.Visible end)
 
 local combatControls = Instance.new("Frame")
 combatControls.Name = "CombatControls"
@@ -420,7 +435,7 @@ for _, attribute in ipairs({"Faction", "Equipment", "Spice", "Credits", "Storm",
 end
 refresh()
 remote.OnClientEvent:Connect(function(kind, message)
-    if kind == "Mission" then contract.Text = "CONTRATO\n" .. tostring(message)
+    if kind == "Mission" then task.defer(refresh)
     elseif kind == "Toast" then
         toast.Text = tostring(message)
         task.delay(3, function() if toast.Text == message then toast.Text = "" end end)

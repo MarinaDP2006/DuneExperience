@@ -25,6 +25,7 @@ local missionActions = {"ReachSpice", "CollectSpice", "SellSpice", "StormShelter
 local lastAttack = {}
 local lastTravel = {}
 local lastDodge = {}
+local lastWater = {}
 local nightAliveSince = {}
 local missionAction = ReplicatedStorage:FindFirstChild("ArrakisMissionAction") or Instance.new("BindableEvent")
 missionAction.Name = "ArrakisMissionAction"
@@ -118,7 +119,14 @@ local function savePlayer(player)
     end)
     if not ok then warn("No se pudo guardar el progreso de " .. player.Name .. ": " .. tostring(err)) end
 end
-Players.PlayerRemoving:Connect(savePlayer)
+Players.PlayerRemoving:Connect(function(player)
+    savePlayer(player)
+    lastAttack[player] = nil
+    lastTravel[player] = nil
+    lastDodge[player] = nil
+    lastWater[player] = nil
+    nightAliveSince[player] = nil
+end)
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do savePlayer(player) end
 end)
@@ -325,6 +333,12 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         if spawn and player.Character then player.Character:PivotTo(spawn.CFrame + Vector3.new(0, 5, 0)) end
         notify(player, "Facción: " .. arg)
     elseif action == "Water" then
+        local now = os.clock()
+        if lastWater[player] and now - lastWater[player] < 8 then
+            notify(player, "El destiltraje se está regenerando")
+            return
+        end
+        lastWater[player] = now
         player:SetAttribute("Water", 100)
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         if humanoid then humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 35) end
@@ -371,10 +385,11 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         local zone = zones and zones:FindFirstChild(arg)
         local marker = zone and zone:FindFirstChild("Marcador de zona")
         local character = player.Character
-        if marker and character and character:FindFirstChild("HumanoidRootPart") then
+        local destinationCFrame = marker and (marker:IsA("BasePart") and marker.CFrame or marker:IsA("Model") and marker:GetPivot())
+        if destinationCFrame and character and character:FindFirstChild("HumanoidRootPart") then
             local foundation = workspace:FindFirstChild("ArrakisFoundation")
-            local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2 or marker.Position.Y - 25
-            character:PivotTo(CFrame.new(marker.Position.X, groundY + 5, marker.Position.Z - 14))
+            local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2 or destinationCFrame.Position.Y - 25
+            character:PivotTo(CFrame.new(destinationCFrame.Position.X, groundY + 5, destinationCFrame.Position.Z - 14))
             lastTravel[player] = now
             notify(player, "Llegada a " .. (zone:GetAttribute("Region") or arg))
         else
