@@ -1,0 +1,5 @@
+# Studio lock files and local build artifacts
+*.rbxl.lock
+*.rbxlx.lock
+RobloxProyect/Dune Experience.before-map.rbxl
+tmp/
