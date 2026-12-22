@@ -536,11 +536,41 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         local zone = zones and zones:FindFirstChild(arg)
         local marker = zone and (zone:FindFirstChild("Marcador de zona") or zone)
         local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
         local destinationCFrame = marker and (marker:IsA("BasePart") and marker.CFrame or marker:IsA("Model") and marker:GetPivot())
-        if destinationCFrame and character and character:FindFirstChild("HumanoidRootPart") then
-            local foundation = workspace:FindFirstChild("ArrakisFoundation")
-            local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2 or destinationCFrame.Position.Y - 25
-            character:PivotTo(CFrame.new(destinationCFrame.Position.X, groundY + 5, destinationCFrame.Position.Z - 14))
+        local destinationPosition = destinationCFrame and destinationCFrame.Position
+        local destinationOffset = Vector3.new(0, 0, -14)
+        local foundation = workspace:FindFirstChild("ArrakisFoundation")
+        local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2
+            or (destinationPosition and destinationPosition.Y - 25 or 0)
+
+        -- Muralla Escudo carece de marcador central: llevar al jugador al exterior
+        -- de la formación rocosa más cercana, no al centro vacío de su modelo.
+        if arg == "MurallaEscudo" and zone and zone:IsA("Model") and root and not zone:FindFirstChild("Marcador de zona") then
+            local nearestPart, nearestDistance
+            for _, item in ipairs(zone:GetDescendants()) do
+                if item:IsA("BasePart") and item.Transparency < 1 then
+                    local dx = root.Position.X - item.Position.X
+                    local dz = root.Position.Z - item.Position.Z
+                    local distance = dx * dx + dz * dz
+                    if not nearestDistance or distance < nearestDistance then
+                        nearestPart, nearestDistance = item, distance
+                    end
+                end
+            end
+            if nearestPart then
+                local outward = Vector3.new(nearestPart.Position.X - (foundation and foundation.Position.X or 0), 0,
+                    nearestPart.Position.Z - (foundation and foundation.Position.Z or 0))
+                if outward.Magnitude < 0.01 then outward = Vector3.new(0, 0, 1) end
+                local clearance = math.max(nearestPart.Size.X, nearestPart.Size.Z) * 0.5 + 18
+                destinationPosition = nearestPart.Position + outward.Unit * clearance
+                destinationOffset = Vector3.zero
+            end
+        end
+
+        if destinationPosition and character and root then
+            character:PivotTo(CFrame.new(destinationPosition.X + destinationOffset.X, groundY + 5,
+                destinationPosition.Z + destinationOffset.Z))
             lastTravel[player] = now
             notify(player, "Llegada a " .. (zone:GetAttribute("Region") or arg))
         else
