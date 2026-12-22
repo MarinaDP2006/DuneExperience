@@ -682,8 +682,9 @@ end
 -- Refuge and landing area. The invisible region is what the storm script checks.
 do
     local c = P.Refuge
+    local bunker = c + Vector3.new(0, 0, -u(154))
     local safeVolume = makePart(zRefuge, "Refugio de tormenta",
-        Vector3.new(u(88), u(30), u(88)), CFrame.new(c + Vector3.new(0, u(12), 0)),
+        Vector3.new(u(88), u(30), u(88)), CFrame.new(bunker + Vector3.new(0, u(12), 0)),
         Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, nil, 1, false)
     safeVolume:SetAttribute("StormSafeZone", true)
 
@@ -698,7 +699,6 @@ do
             ring == 2 and C.gold or C.metalLight, Enum.Material.Metal, 0, 0, false)
     end
     -- Storm shelter: buttressed bunker with a true opening and reinforced roof.
-    local bunker = c + Vector3.new(0, 0, -u(154))
     block(zRefuge, "Bunker anti tormenta", Vector3.new(u(150), u(38), u(108)),
         bunker + Vector3.new(0, u(19), 0), C.sandstone, Enum.Material.Sandstone)
     block(zRefuge, "Puerta blindada", Vector3.new(u(40), u(27), u(3)),

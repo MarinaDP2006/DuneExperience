@@ -17,7 +17,7 @@
 - Generador visual para ejecutar en Studio: `RobloxProyect/src/BuildArrakisMap.lua`.
 - Constructor/sincronizador de fuentes: `RobloxProyect/build_place.py`.
 - Workflow: `.github/workflows/sync-dune-place.yml`.
-- Prompt de mapa para la otra IA: `RobloxProyect/PROMPT_MAPA_IA.md` (adjuntar también el PDF completo).
+- Referencias y procedimiento del mapa: `RobloxProyect/MAPA.md` y `RobloxProyect/src/BuildArrakisMap.lua`.
 - Repositorio GitHub: `MarinaDP2006/DuneExperience`, rama `main`.
 
 ## Estado de funcionalidad en las fuentes actuales
@@ -45,7 +45,7 @@
 - Se corrigió la distribución de melange sobre el campo horizontal, la altura del campo de respaldo y la búsqueda del objetivo `Recolector de especia`.
 - Las fuentes se integraron en el único `.rbxl` existente mediante GitHub Actions. La última ejecución de sincronización de place terminó correctamente y el constructor verificó los bloques Source antes de guardar. Los demás chunks se conservaron.
 - **No se ha iniciado Play ni se ha verificado el comportamiento en ejecución de Roblox Studio.** El empaquetado correcto no demuestra que las interacciones, NPC, DataStore, vehículos o colisiones funcionen dentro del motor.
-- El mapa sigue siendo una pasada provisional. La construcción artística final continúa delegada.
+- El generador ArtPass_02 ya está en el repositorio, pero todavía no se ha ejecutado en Studio. Hasta que se ejecute y revise, el mapa continúa siendo provisional.
 
 ## Diferencias pendientes respecto al PDF
 
