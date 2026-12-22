@@ -239,7 +239,9 @@ task.spawn(function()
         local root = model:FindFirstChild("HumanoidRootPart")
         local humanoid = model:FindFirstChildOfClass("Humanoid")
         if not root or not humanoid then model:Destroy(); return end
-        local spawnPosition = Vector3.new(marker.Position.X, marker.Position.Y - 23, marker.Position.Z) + patrolOffsets[index]
+        local foundation = workspace:FindFirstChild("ArrakisFoundation")
+        local groundY = foundation and foundation.Position.Y + foundation.Size.Y * 0.5 or marker.Position.Y
+        local spawnPosition = Vector3.new(marker.Position.X, groundY + 4, marker.Position.Z) + patrolOffsets[index]
         model:PivotTo(CFrame.new(spawnPosition))
         root:SetNetworkOwner(nil)
         humanoid.MaxHealth = 140
@@ -277,7 +279,20 @@ task.spawn(function()
                     end
                 end
                 if target and targetRoot and targetHumanoid then
-                    humanoid:MoveTo(targetRoot.Position)
+                    if bestDistance > 16 then
+                        local path = PathfindingService:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = true})
+                        local pathOk = pcall(function() path:ComputeAsync(npcRoot.Position, targetRoot.Position) end)
+                        local waypoints = pathOk and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+                        if waypoints and #waypoints > 1 then
+                            local waypoint = waypoints[2]
+                            if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                            humanoid:MoveTo(waypoint.Position)
+                        else
+                            humanoid:MoveTo(targetRoot.Position)
+                        end
+                    else
+                        humanoid:MoveTo(targetRoot.Position)
+                    end
                     if bestDistance < 6 and os.clock() - lastHit > 1.6 then
                         lastHit = os.clock()
                         if not target:GetAttribute("Dodging") then
@@ -286,7 +301,17 @@ task.spawn(function()
                     end
                 else
                     patrolIndex = patrolIndex % #patrolOffsets + 1
-                    humanoid:MoveTo(Vector3.new(marker.Position.X, marker.Position.Y - 23, marker.Position.Z) + patrolOffsets[patrolIndex])
+                    local patrolTarget = Vector3.new(marker.Position.X, groundY + 3, marker.Position.Z) + patrolOffsets[patrolIndex]
+                    local path = PathfindingService:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = true})
+                    local pathOk = pcall(function() path:ComputeAsync(npcRoot.Position, patrolTarget) end)
+                    local waypoints = pathOk and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+                    if waypoints and #waypoints > 1 then
+                        local waypoint = waypoints[2]
+                        if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                        humanoid:MoveTo(waypoint.Position)
+                    else
+                        humanoid:MoveTo(patrolTarget)
+                    end
                 end
                 task.wait(1)
             end
@@ -534,6 +559,88 @@ task.spawn(function()
     end
 
     Players.PlayerRemoving:Connect(function(player) aidCooldown[player] = nil end)
+
+    -- Habitantes civiles que recorren las ciudades; son neutrales y no pueden ser objetivos.
+    local civilianZones = {
+        {Region = "Arrakeen", Faction = "Atreides"},
+        {Region = "SietchTabr", Faction = "Fremen"},
+        {Region = "PuebloHarko", Faction = "Harkonnen"},
+        {Region = "Caladan", Faction = "Atreides"},
+    }
+    local function spawnCivilian(definition, index)
+        local zones = map:FindFirstChild("Zonas del plan")
+        local region = zones and zones:FindFirstChild(definition.Region)
+        local marker = region and region:FindFirstChild("Marcador de zona")
+        if not marker then return end
+        local description = Instance.new("HumanoidDescription")
+        local ok, model = pcall(function()
+            return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+        end)
+        description:Destroy()
+        if not ok or not model then
+            warn("No se pudo crear civil en " .. definition.Region .. ": " .. tostring(model))
+            return
+        end
+        model.Name = "Habitante " .. definition.Region .. " " .. index
+        model:SetAttribute("Faction", definition.Faction)
+        model:SetAttribute("Combatant", false)
+        model:SetAttribute("NPCAlly", true)
+        model:SetAttribute("Role", "Civilian")
+        model.Parent = npcFolder
+        local root = model:FindFirstChild("HumanoidRootPart")
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        if not root or not humanoid then model:Destroy(); return end
+        local foundation = workspace:FindFirstChild("ArrakisFoundation")
+        local groundY = foundation and foundation.Position.Y + foundation.Size.Y * 0.5 or marker.Position.Y
+        local center = Vector3.new(marker.Position.X, groundY + 4, marker.Position.Z)
+        local angle = index * math.pi
+        model:PivotTo(CFrame.new(center + Vector3.new(math.cos(angle) * 32, 0, math.sin(angle) * 32)))
+        pcall(function() root:SetNetworkOwner(nil) end)
+        humanoid.WalkSpeed = 6
+        humanoid.DisplayName = definition.Faction == "Fremen" and "Habitante Fremen"
+            or definition.Faction == "Atreides" and "Habitante Atreides" or "Trabajador Harkonnen"
+        local colors = model:FindFirstChildOfClass("BodyColors") or Instance.new("BodyColors")
+        if definition.Faction == "Fremen" then
+            colors.TorsoColor3 = Color3.fromRGB(91, 103, 77)
+            colors.HeadColor3 = Color3.fromRGB(151, 111, 79)
+        elseif definition.Faction == "Atreides" then
+            colors.TorsoColor3 = Color3.fromRGB(61, 86, 105)
+            colors.HeadColor3 = Color3.fromRGB(194, 151, 116)
+        else
+            colors.TorsoColor3 = Color3.fromRGB(48, 47, 48)
+            colors.HeadColor3 = Color3.fromRGB(169, 128, 104)
+        end
+        colors.Parent = model
+        task.spawn(function()
+            local step = 0
+            local radius = 24 + index * 6
+            while model.Parent and humanoid.Health > 0 do
+                step += 1
+                local destination = center + Vector3.new(math.cos(step * 0.65 + index) * radius, 0,
+                    math.sin(step * 0.65 + index) * radius)
+                local path = PathfindingService:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = true})
+                local pathOk = pcall(function() path:ComputeAsync(root.Position, destination) end)
+                local waypoints = pathOk and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+                if waypoints and #waypoints > 1 then
+                    for waypointIndex = 2, math.min(#waypoints, 4) do
+                        if not model.Parent then break end
+                        local waypoint = waypoints[waypointIndex]
+                        if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                        humanoid:MoveTo(waypoint.Position)
+                        task.wait(2)
+                    end
+                else
+                    humanoid:MoveTo(destination)
+                    task.wait(3)
+                end
+                task.wait(1.5)
+            end
+        end)
+    end
+    for _, definition in ipairs(civilianZones) do
+        for index = 1, 2 do spawnCivilian(definition, index) end
+    end
+
     for _, faction in ipairs({"Fremen", "Atreides", "Harkonnen"}) do
         local camp, spawn = getCamp(faction)
         createBoard(faction, camp, spawn)
