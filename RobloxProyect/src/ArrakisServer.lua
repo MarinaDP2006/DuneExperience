@@ -694,45 +694,137 @@ task.spawn(function()
  while true do for _,player in ipairs(Players:GetPlayers()) do resetExpiredMission(player) end task.wait(30) end
 end)
 
--- Día de seis minutos y noche de cuatro minutos, con tormentas únicamente nocturnas.
+-- Nube de arena durante las tormentas de Coriolis. Se apaga al terminar el evento.
+local stormEmitters = {}
+do
+    local foundation = workspace:FindFirstChild("ArrakisFoundation")
+    if foundation then
+        local offsets = {
+            Vector3.new(-0.3, 0, -0.3), Vector3.new(0.3, 0, -0.3),
+            Vector3.new(-0.3, 0, 0.3), Vector3.new(0.3, 0, 0.3),
+        }
+        for index, offset in ipairs(offsets) do
+            local anchor = Instance.new("Part")
+            anchor.Name = "StormDustAnchor_" .. index
+            anchor.Size = Vector3.new(1, 1, 1)
+            anchor.Position = Vector3.new(
+                foundation.Position.X + foundation.Size.X * offset.X,
+                foundation.Position.Y + foundation.Size.Y * 0.5 + 48,
+                foundation.Position.Z + foundation.Size.Z * offset.Z
+            )
+            anchor.Anchored = true
+            anchor.Transparency = 1
+            anchor.CanCollide = false
+            anchor.Parent = workspace
+            local attachment = Instance.new("Attachment")
+            attachment.Parent = anchor
+            local emitter = Instance.new("ParticleEmitter")
+            emitter.Name = "ArenaCoriolis"
+            emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+            emitter.Color = ColorSequence.new(Color3.fromRGB(205, 166, 119), Color3.fromRGB(125, 97, 69))
+            emitter.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.3),
+                NumberSequenceKeypoint.new(1, 1),
+            })
+            emitter.Size = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 4),
+                NumberSequenceKeypoint.new(1, 12),
+            })
+            emitter.Lifetime = NumberRange.new(2.2, 4.5)
+            emitter.Speed = NumberRange.new(35, 65)
+            emitter.SpreadAngle = Vector2.new(180, 180)
+            emitter.Rate = 115
+            emitter.Enabled = false
+            emitter.Parent = attachment
+            table.insert(stormEmitters, emitter)
+        end
+    end
+end
+
+local function setStormEffects(enabled)
+    for _, emitter in ipairs(stormEmitters) do
+        if emitter.Parent then emitter.Enabled = enabled end
+    end
+    local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+    if atmosphere then
+        atmosphere.Haze = enabled and 6 or 2.4
+        atmosphere.Glare = enabled and 0.03 or 0.17
+        atmosphere.Density = enabled and 0.48 or 0.28
+    end
+end
+
+-- Día de seis minutos y noche de cuatro minutos; la tormenta puede variar de una noche a otra.
 task.spawn(function()
     local tick = 0
     local wasNight = false
+    local rng = Random.new()
     while true do
         tick += 1
         local phase = (tick % 50) / 50
         local night = phase >= 0.6
         Lighting.ClockTime = night and (18 + ((phase - 0.6) / 0.4) * 12) % 24 or (6 + (phase / 0.6) * 12)
         workspace:SetAttribute("Night", night)
+
         if night and not wasNight then
             workspace:SetAttribute("NightCompleted", false)
             workspace:SetAttribute("NightStartedAt", os.clock())
-            workspace:SetAttribute("StormActive", true)
+            workspace:SetAttribute("StormActive", false)
+            workspace:SetAttribute("StormWarning", false)
+            setStormEffects(false)
+            local stormWillHappen = rng:NextNumber() <= 0.72
             for _, player in ipairs(Players:GetPlayers()) do
-                player:SetAttribute("Storm", true)
+                player:SetAttribute("Storm", false)
                 player:SetAttribute("NightSurvived", false)
                 nightAliveSince[player] = nil
             end
-            task.delay(235, function() workspace:SetAttribute("NightCompleted", true) end)
-            task.delay(90, function()
-                workspace:SetAttribute("StormActive", false)
-                for _, player in ipairs(Players:GetPlayers()) do player:SetAttribute("Storm", false) end
+            if stormWillHappen then
+                local onset = rng:NextInteger(42, 72)
+                task.delay(onset - 30, function()
+                    if workspace:GetAttribute("Night") and not workspace:GetAttribute("StormActive") then
+                        workspace:SetAttribute("StormWarning", true)
+                        for _, player in ipairs(Players:GetPlayers()) do
+                            notify(player, "AVISO CORIOLIS: tormenta acercándose. Busca un refugio.")
+                        end
+                    end
+                end)
+                task.delay(onset, function()
+                    if workspace:GetAttribute("Night") then
+                        workspace:SetAttribute("StormWarning", false)
+                        workspace:SetAttribute("StormActive", true)
+                        setStormEffects(true)
+                        for _, player in ipairs(Players:GetPlayers()) do player:SetAttribute("Storm", true) end
+                        task.delay(90, function()
+                            workspace:SetAttribute("StormActive", false)
+                            setStormEffects(false)
+                            for _, player in ipairs(Players:GetPlayers()) do player:SetAttribute("Storm", false) end
+                        end)
+                    end
+                end)
+            end
+            task.delay(235, function()
+                workspace:SetAttribute("NightCompleted", true)
             end)
         end
+
         if wasNight and not night then
+            workspace:SetAttribute("StormActive", false)
+            workspace:SetAttribute("StormWarning", false)
+            setStormEffects(false)
             for _, player in ipairs(Players:GetPlayers()) do
+                player:SetAttribute("Storm", false)
                 local startedAt = nightAliveSince[player]
                 local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
                 player:SetAttribute("NightSurvived", startedAt ~= nil and os.clock() - startedAt >= 235 and humanoid ~= nil and humanoid.Health > 0)
                 nightAliveSince[player] = nil
             end
         end
+
         wasNight = night
         task.wait(12)
     end
 end)
 
--- Solo cuenta como noche sobrevivida si el jugador estuvo vivo desde el inicio hasta el amanecer.
+-- Solo cuenta como noche sobrevivida si el jugador estuvo vivo desde el inicio hasta el amanecer.-- Solo cuenta como noche sobrevivida si el jugador estuvo vivo desde el inicio hasta el amanecer.
 task.spawn(function()
     while true do
         if workspace:GetAttribute("Night") then
