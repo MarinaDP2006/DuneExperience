@@ -29,7 +29,7 @@ local missionsByFaction={
  {Title="Atraviesa una noche de Arrakis",Description="Sobrevive del anochecer al amanecer.",Action="SurviveNight",Target=1,RewardCredits=40},
  {Title="Cruza la Muralla Escudo",Description="Encuentra un paso entre los macizos.",Action="ReachShieldWall",Target=1,RewardCredits=35},
  {Title="Vuelve al hogar",Description="Regresa a la base Fremen.",Action="ReturnCamp",Target=1,RewardCredits=25},
- {Title="Entrega el contrato Fremen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}},
+ {Title="Entrega el contrato Fremen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=0}},
  Atreides={
  {Title="Visita la fortaleza de Caladan",Description="Reconoce la sede costera.",Action="ReachCaladan",Target=1,RewardCredits=20},
  {Title="Asegura tu presencia en Arrakeen",Description="Llega a la ciudad monumental.",Action="ReachArrakeen",Target=1,RewardCredits=20},
@@ -40,7 +40,7 @@ local missionsByFaction={
  {Title="Busca cobertura",Description="Entra en el refugio durante la tormenta.",Action="StormShelter",Target=1,RewardCredits=30},
  {Title="Completa una guardia nocturna",Description="Sobrevive a una noche completa.",Action="SurviveNight",Target=1,RewardCredits=40},
  {Title="Regresa a Arrakeen",Description="Vuelve a la base Atreides.",Action="ReturnCamp",Target=1,RewardCredits=30},
- {Title="Entrega el contrato Atreides",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}},
+ {Title="Entrega el contrato Atreides",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=0}},
  Harkonnen={
  {Title="Vuelve a Carthag",Description="Localiza Pueblo Harko.",Action="ReachPuebloHarko",Target=1,RewardCredits=20},
  {Title="Localiza el depósito de melange",Description="Encuentra el campo de especia.",Action="ReachSpice",Target=1,RewardCredits=20},
@@ -51,7 +51,7 @@ local missionsByFaction={
  {Title="Inspecciona la Muralla Escudo",Description="Alcanza sus formaciones rocosas.",Action="ReachShieldWall",Target=1,RewardCredits=35},
  {Title="Sobrevive a la tormenta",Description="Busca el bunker anti-Coriolis.",Action="StormShelter",Target=1,RewardCredits=35},
  {Title="Vuelve a Pueblo Harko",Description="Regresa al puesto Harkonnen.",Action="ReturnCamp",Target=1,RewardCredits=30},
- {Title="Entrega el contrato Harkonnen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=200}}
+ {Title="Entrega el contrato Harkonnen",Description="Entrega la cadena en el tablón.",Action="FinishContract",Target=1,RewardCredits=0}}
 }
 local lastAttack,lastTravel,lastDodge,lastWater,nightAliveSince={},{},{},{},{}
 local wormRiders,wormSteering={},{}
@@ -202,7 +202,6 @@ Players.PlayerRemoving:Connect(function(player)
     lastDodge[player] = nil
     lastWater[player] = nil
     nightAliveSince[player] = nil
-    releaseWormRider(player)
 end)
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do savePlayer(player) end
