@@ -619,25 +619,38 @@ end)
 task.spawn(function()
     local map = workspace:WaitForChild("ArrakisMap")
     local zones = map:WaitForChild("Zonas del plan")
-    local seen = {}
-    local function near(player, part, radius)
+    local function worldPosition(target)
+        if target:IsA("BasePart") then return target.Position end
+        if target:IsA("Model") then return target:GetPivot().Position end
+        return nil
+    end
+    local function near(player, target, radius)
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        return root and (root.Position - part.Position).Magnitude <= radius
+        local position = target and worldPosition(target)
+        return root and position and (root.Position - position).Magnitude <= radius
+    end
+    local function findSpiceDestination()
+        local basin = zones:FindFirstChild("CuencaHagga")
+        local marker = basin and basin:FindFirstChild("Marcador de zona")
+        if marker and worldPosition(marker) then return marker end
+        for _, item in ipairs(map:GetDescendants()) do
+            if item:IsA("BasePart") and (item.Name:lower():find("campo de especia") or item.Name:lower():find("depósito de especia")) then
+                return item
+            end
+        end
+        return nil
     end
     while true do
         for _, player in ipairs(Players:GetPlayers()) do
             local step = player:GetAttribute("MissionStep") or 1
             local currentAction = missionActions[step]
             if currentAction == "ReachSpice" then
-                local deposit
-                for _, item in ipairs(map:GetDescendants()) do
-                    if item:IsA("BasePart") and item.Name:lower():find("especia") then deposit = item; break end
-                end
-                if deposit and near(player, deposit, 100) then progressMission(player, currentAction) end
+                local destination = findSpiceDestination()
+                if destination and near(player, destination, 140) then progressMission(player, currentAction) end
             elseif currentAction == "StormShelter" and workspace:GetAttribute("StormActive") then
                 local shelter = zones:FindFirstChild("RefugiosDesierto")
-                local building = shelter and shelter:FindFirstChild("Refugio de tormenta")
-                if building and near(player, building, 65) then progressMission(player, currentAction) end
+                local building = shelter and (shelter:FindFirstChild("Refugio de tormenta") or shelter:FindFirstChild("Marcador de zona"))
+                if building and near(player, building, 70) then progressMission(player, currentAction) end
             elseif currentAction == "ReachArrakeen" or currentAction == "ReachShieldWall" then
                 local name = currentAction == "ReachArrakeen" and "Arrakeen" or "MurallaEscudo"
                 local region = zones:FindFirstChild(name)

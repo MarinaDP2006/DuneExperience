@@ -1,17 +1,17 @@
-# Dune Experience
+﻿# Dune Experience
 
-Proyecto Roblox Studio. El único place del proyecto es `RobloxProyect/Dune Experience.rbxl`; conserva ese nombre y actualízalo en el mismo archivo.
+Proyecto de Roblox Studio. El juego conserva el nombre **Dune Experience** y se actualiza en el mismo place: `RobloxProyect/Dune Experience.rbxl`.
 
-## Qué incluye
+## Archivos
 
-- `RobloxProyect/src/`: fuentes Luau del mapa provisional, servidor, HUD y actividades.
-- `RobloxProyect/PROMPT_MAPA_IA.md`: encargo para que otra IA complete el mapa siguiendo el PDF.
-- `RobloxProyect/HANDOFF_CONTINUACION.md`: estado actual y tareas pendientes para continuar.
-- `assets/capturas-funcionamiento/`: capturas del estado actual en Studio.
-- `Planning DUNE Arrakis — Roblox (3 Días).pdf`: documento de diseño de referencia.
+- `RobloxProyect/src/`: fuentes Luau del place, servidor, HUD y actividades.
+- `RobloxProyect/PROMPT_MAPA_IA.md`: encargo para construir el mapa según el PDF. Adjunta el PDF completo.
+- `RobloxProyect/HANDOFF_CONTINUACION.md`: estado, límites y tareas pendientes.
+- `assets/capturas-funcionamiento/`: capturas del proyecto.
+- `Planning DUNE Arrakis — Roblox.pdf`: referencia de diseño.
 
-El mapa sigue siendo una pasada intermedia y está delegado a otra IA. Las funciones de juego están en desarrollo; consulta el handoff antes de continuar. No crear otra experience ni publicar cambios sin indicación expresa.
+El mapa sigue siendo provisional y está delegado a otra IA. Las funciones están en desarrollo y todavía no se han probado en Play. Consulta el handoff antes de continuar. No crees otra experience/place, no cambies el nombre y no publiques el juego.
 
 ## Abrir en Studio
 
-Abre `RobloxProyect/Dune Experience.rbxl`. Las fuentes Luau actuales también están en `RobloxProyect/src/` como referencia para las siguientes iteraciones.
+Abre `RobloxProyect/Dune Experience.rbxl`. Las fuentes de `RobloxProyect/src/` sirven para revisar y actualizar los scripts dentro del mismo place.

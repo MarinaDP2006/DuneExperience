@@ -1,32 +1,47 @@
 ﻿# Dune Experience — handoff de continuación
-El juego se llama **Dune Experience** y ese nombre no se cambia. Seguir actualizando solamente `RobloxProyect/Dune Experience.rbxl`. No crear ni publicar otra experience. No pedir a la usuaria que lo pruebe hasta que esté implementada toda la funcionalidad acordada. Guardar capturas del funcionamiento en `assets/capturas-funcionamiento` y consultarlas en el trabajo de arte.
 
-## Fuentes de diseño
+## Instrucciones que gobiernan el trabajo
 
-- `Planning DUNE Arrakis — Roblox.pdf`: plan principal; sus imágenes y descripciones mandan en la composición del mapa.
-- `RobloxProyect/Dune Experience.rbxl`: place original que hay que conservar y actualizar.
-- El mapa debe ocupar toda la base del place.
-- No recurrir a un aspecto de bloques simples o “Minecraft”. Buscar formas, escala, iluminación y materiales próximos a las imágenes del PDF.
-- No implementar compras, VIP ni monetización sin aprobación explícita.
+- El juego se llama **Dune Experience**. Actualizar solo `RobloxProyect/Dune Experience.rbxl`; no crear otro place ni cambiar el nombre.
+- La usuaria autorizó actualizar su repositorio existente: https://github.com/MarinaDP2006/DuneExperience.
+- No pedirle que lo pruebe hasta terminar todas las funciones acordadas y revisar que el place esté listo.
+- La usuaria delegó el mapa y las ubicaciones a otra IA. El mapa actual es provisional y no se debe describir como terminado. El mapa final debe cubrir toda la base y seguir las imágenes y requisitos del PDF; acabado cinematográfico, artesanal y coherente, sin aspecto de bloques básicos, Minecraft, plantilla o geometría aleatoria.
+- Guardar capturas del trabajo en `assets/capturas-funcionamiento`.
+- No añadir compras, VIP ni monetización sin aprobación explícita. No publicar el juego.
 
-## Progreso de esta sesión
+## Fuentes de diseño y proyecto
 
-- Se releyó el PDF y se revisaron las referencias de mapa: Cuenca de Hagga, Arrakeen, Sietch Tabr, Pueblo Harko/Carthag, Desierto Profundo, Caladan, refugios/aterrizaje y Muralla Escudo; también gusano gigante y ornithópteros.
-- La usuaria decidió delegar el mapa y las ubicaciones a otra IA porque el aspecto actual es demasiado simple. `src/ArrakisVisualPass.lua` es una pasada intermedia y no se debe presentar como mapa terminado. El encargo y prompt para la IA están en `RobloxProyect/PROMPT_MAPA_IA.md`; adjuntar el PDF completo y mantener el mismo place.
-- Capturas existentes en `assets/capturas-funcionamiento`: `arrakis-pasada-visual.jpg` y `arrakis-zonas-pdf-overview.jpg`.
-- `src/ArrakisServer.lua` y su copia instalada incluyen ciclo día/noche, tormenta nocturna, viaje rápido con espera, progreso inicial de diez objetivos, guardado DataStore, especia, thumper/gusano, escudo que reduce daño, esquiva con enfriamiento, combate entre facciones y tres guardias Harkonnen que patrullan, persiguen y golpean a jugadores enemigos. El equipo depende de facción (Crysknife, Lasgun o Maula Pistol), con alcance/daño/enfriamiento distintos.
-- `src/ArrakisClient.lua` y su copia instalada añaden HUD, selección de casa, mapa con M, equipo con I, panel de accesibilidad con T (tamaño de texto/alto contraste), destiltraje con Q, escudo con G, esquiva con Shift, ataque con clic y controles de vuelo desde el asiento (Espacio/Control).
-- `src/ArrakisActivities.lua` y su copia instalada aseguran mercader/refugio, añaden modelos montables de rover y ornitóptero con control de conducción/ascenso y crean portales interactivos entre Caladan y Arrakeen.
-- Las tres fuentes actuales se instalaron en el mismo place abierto en Studio y se envió Ctrl+S. El archivo local `Dune Experience.rbxl` se guardó a las 21:27 del 22/12/2026. No se ha comprobado el juego en ejecución.
+- PDF: `Planning DUNE Arrakis — Roblox.pdf`.
+- Place: `RobloxProyect/Dune Experience.rbxl`.
+- Fuentes: `RobloxProyect/src/ArrakisServer.lua`, `ArrakisClient.lua`, `ArrakisActivities.lua`, `ArrakisVisualPass.lua`, `BuildArrakisMap.lua`.
+- Prompt de mapa para la otra IA: `RobloxProyect/PROMPT_MAPA_IA.md` (adjuntar también el PDF completo).
+- Repositorio GitHub: `MarinaDP2006/DuneExperience`, rama `main`.
 
-## Próximo trabajo (continuar en este orden)
+## Estado de funcionalidad ya implementada en las fuentes
 
-1. Continúa los sistemas del place existente: NPC aliados.
-2. Completa la lógica real de los diez contratos: venta validada, refugio durante tormenta, thumper, sobrevivir la noche, visitas a regiones y retorno al puesto. El objetivo “regresa” y “completa” sigue compartiendo el marcador como puente temporal.
-3. La usuaria encargará a otra IA el mapa. Para ayudarla, usa `RobloxProyect/PROMPT_MAPA_IA.md` y adjunta el PDF. La IA debe editar el mismo place y preservar los sistemas y el nombre; no publiques.
-4. Cuando la implementación esté completa, revisa Output y el flujo funcional con cautela, DataStore/respawns y rendimiento. Guarda las capturas en `assets/capturas-funcionamiento`.
-5. Solo después de que todas las funciones pedidas estén terminadas, avisa a la usuaria para que lo pruebe y lo juzgue. No publicar ni crear otra experience.
+- Facciones Fremen, Atreides y Harkonnen, equipo y perfiles de combate por casa.
+- HUD en español con salud, misión, recursos, brújula/región cercana, selección de casa, mapa de rutas, inventario informativo y panel accesible (tamaño de texto/alto contraste); controles táctiles y de teclado.
+- Especia recogible y regenerada, venta en el mercader, créditos, descanso y persistencia de facción/recursos/paso de contrato mediante DataStore.
+- Ciclo día/noche, tormenta con daño fuera de refugio, refugios, esquiva, escudo y uso de destiltraje.
+- Thumper que atrae al gusano, combate con NPC hostiles y protectores aliados, y recompensa de créditos al derrotar guardias.
+- Rover y ornitóptero pilotables, destinos/portales entre Caladan y Arrakeen, viaje con espera.
+- Diez pasos de contrato con comprobaciones del lado del servidor (recolección/venta, visitar lugares, activar thumper, refugio en tormenta, sobrevivir la noche y volver al puesto).
 
-## Límites conocidos
+## Último trabajo guardado
 
-Este proyecto sigue siendo un prototipo parcial, no un juego terminado. No se ha comprobado en Play. El viaje rápido funciona como navegación puntual pero no sustituye el desplazamiento. La tormenta carece de partículas y audio. El gusano usa segmentos esféricos. El inventario muestra recursos y equipo, pero no gestiona objetos equipables. Escudo/esquiva, portales y vehículos necesitan ajuste tras revisar colisiones. Faltan NPC aliados y pulido. El mapa queda expresamente delegado y no está terminado.
+- En la sesión del 22/12/2026 se actualizaron `ArrakisServer.lua` y `ArrakisClient.lua` en el mismo place abierto en Studio y se guardó con Ctrl+S.
+- La copia local del place quedó guardada aproximadamente a las 21:53. El archivo sigue mostrando el nombre correcto.
+- Se mejoró la comprobación de objetivos de llegada para aceptar partes o modelos del mapa, incluida la detección del destino del campo de especia.
+- **No se ha iniciado Play ni se ha verificado el comportamiento en ejecución.** No afirmes que esté terminado ni solicites pruebas todavía.
+- La escena visible en Studio continúa siendo una pasada provisional de baja calidad. La construcción final sigue delegada.
+
+## Tareas pendientes
+
+1. Actualizar el mapa visualmente en el mismo place según el PDF cuando llegue el resultado de la otra IA. Asegurar cobertura total de la base, integración con los nombres y marcadores que usan los scripts, y conservar las interacciones.
+2. Revisar coherencia y errores de fuentes, salida de Studio, UI en tamaños distintos, NPC/vehículos/portales, persistencia y rendimiento.
+3. Solo cuando todas las funciones y el mapa estén listos, hacer una revisión funcional completa, guardar el place, capturas generales y cercanas en `assets/capturas-funcionamiento`, e invitar a la usuaria a probarlo.
+4. Actualizar README, este handoff y el repositorio público con la última versión del place y las fuentes. Antes de escribir en GitHub, revisar la rama `main` y su cabecera actuales.
+
+## No afirmar
+
+El juego todavía no está completo, el mapa no es final y aún no hay pruebas de juego en ejecución. La experiencia no se ha publicado.
