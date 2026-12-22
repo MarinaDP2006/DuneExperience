@@ -22,9 +22,9 @@ Proyecto Roblox Studio. Se conserva el nombre **Dune Experience** y se trabaja e
 - Contratos con entrega manual en el tablón de la casa y recompensa de créditos del juego.
 - Comerciantes en las tres bases, venta de especia validada en servidor y persistencia de recursos.
 - NPC aliados (protectores y guías), patrulla industrial Harkonnen y habitantes civiles neutrales que recorren Arrakeen, Sietch Tabr, Pueblo Harko y Caladan.
-- Ciclo día/noche y tormenta nocturna aleatoria, con aviso previo, partículas de arena y cambios de atmósfera. Refugiarse sigue siendo necesario.
-- Thumper y Shai-Hulud articulado de 20 segmentos, con estela de arena. Los Fremen con ganchos pueden montar y dirigir el gusano; WASD guía el recorrido y Espacio desmonta.
-- Vehículos: ornitóptero, rover, sandbike, cosechadora pilotable y nave grande con cubierta transitable, puente de mando y tres asientos de pasajeros.
+- Ciclo día/noche y tormenta nocturna aleatoria, con aviso previo, partículas de arena y cambios de atmósfera. Bunker y cubiertas rocosas se validan como zonas seguras.
+- Thumper y Shai-Hulud articulado de 20 segmentos, con estela de arena. Los Fremen con ganchos pueden montar y dirigir el gusano; WASD guía el recorrido y Espacio desmonta. Atreides y Harkonnen pueden protegerse en refugios rocosos, bunker o interior de la nave.
+- Vehículos: ornitóptero, rover, sandbike de dos ruedas, cosechadora pilotable que recoge melange al pasar sobre el campo y nave grande con cubierta transitable, puente de mando y tres asientos de pasajeros.
 - Portales físicos entre Caladan y Arrakeen y viaje rápido por las ocho regiones del mapa.
 - Los scripts realizan validaciones del lado del servidor para recursos, facción, progreso de misiones y acciones de montura.
 
