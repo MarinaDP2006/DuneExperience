@@ -21,7 +21,7 @@ Proyecto Roblox Studio. Se conserva el nombre **Dune Experience** y se trabaja e
 - **30 misiones**, diez por facción, con objetivos propios, guardado de progreso independiente y plazo real configurable de 72 horas por misión. Si vence una misión, se reinicia ese objetivo, no los objetivos anteriores.
 - Contratos con entrega manual en el tablón de la casa y recompensa de créditos del juego.
 - Comerciantes en las tres bases, venta de especia validada en servidor y persistencia de recursos.
-- NPC aliados (protectores y guías), patrulla industrial Harkonnen y habitantes civiles neutrales que recorren Arrakeen, Sietch Tabr, Pueblo Harko y Caladan.
+- NPC aliados (protectores y guías), patrulla industrial Harkonnen y habitantes civiles neutrales que recorren Arrakeen, Sietch Tabr, Pueblo Harko y Caladan. Las patrullas hostiles pueden robar el 20% de la especia al derrotar al jugador, solo si un NPC enemigo le ha infligido daño recientemente.
 - Ciclo día/noche y tormenta nocturna aleatoria, con aviso previo, partículas de arena y cambios de atmósfera. Bunker y cubiertas rocosas se validan como zonas seguras.
 - Thumper y Shai-Hulud articulado de 20 segmentos, con estela de arena. Los Fremen con ganchos pueden montar y dirigir el gusano; WASD guía el recorrido y Espacio desmonta. Atreides y Harkonnen pueden protegerse en refugios rocosos, bunker o interior de la nave.
 - Vehículos: ornitóptero, rover, sandbike de dos ruedas, cosechadora pilotable que recoge melange al pasar sobre el campo y nave grande con cubierta transitable, puente de mando y tres asientos de pasajeros.
