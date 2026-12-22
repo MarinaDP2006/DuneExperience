@@ -273,7 +273,133 @@ end
 local vehiclePoint = Vector3.new(foundation.Position.X + foundation.Size.X * 0.2, floorY + 1, foundation.Position.Z + foundation.Size.Z * 0.11)
 makeVehicle("Ornitóptero", vehiclePoint, true)
 makeVehicle("Rover", vehiclePoint + Vector3.new(0, 0, 44), false)
+local sandbike = makeVehicle("Sandbike", vehiclePoint + Vector3.new(38, 0, 56), false)
+if sandbike and sandbike.PrimaryPart then sandbike.PrimaryPart:SetAttribute("MaxSpeed", 68) end
 
+local zonesForVehicles = map:FindFirstChild("Zonas del plan")
+local function regionMarkerPosition(regionName, fallback)
+    local region = zonesForVehicles and zonesForVehicles:FindFirstChild(regionName)
+    local marker = region and region:FindFirstChild("Marcador de zona")
+    return marker and marker.Position or fallback
+end
+
+local function makeHarvester(position)
+    if folder:FindFirstChild("Cosechadora pilotable") then return end
+    local model = Instance.new("Model")
+    model.Name = "Cosechadora pilotable"
+    model.Parent = folder
+    local root = makePart(model, "Chasis", Vector3.new(48, 10, 34), position + Vector3.new(0, 8, 0),
+        Color3.fromRGB(75, 64, 48), Enum.Material.Metal, false)
+    root.CanCollide = true
+    model.PrimaryPart = root
+    local parts = {}
+    local cabin = makePart(model, "Cabina acristalada", Vector3.new(16, 12, 16), position + Vector3.new(0, 19, -5),
+        Color3.fromRGB(49, 60, 62), Enum.Material.Glass, false)
+    cabin.Transparency = 0.2
+    table.insert(parts, cabin)
+    local scoop = makePart(model, "Boca recolectora", Vector3.new(34, 6, 12), position + Vector3.new(0, 4, 24),
+        Color3.fromRGB(154, 117, 67), Enum.Material.Metal, false)
+    table.insert(parts, scoop)
+    for side = -1, 1, 2 do
+        for front = -1, 1, 2 do
+            local wheel = makePart(model, "Tren de rodaje", Vector3.new(6, 6, 5),
+                position + Vector3.new(side * 20, 3, front * 11), Color3.fromRGB(30, 29, 27), Enum.Material.Rubber, false)
+            wheel.Shape = Enum.PartType.Cylinder
+            table.insert(parts, wheel)
+        end
+    end
+    local seat = Instance.new("VehicleSeat")
+    seat.Name = "PilotSeat"
+    seat.Size = Vector3.new(4, 2, 4)
+    seat.Position = position + Vector3.new(0, 17, -6)
+    seat.Anchored = false
+    seat.CanCollide = false
+    seat.MaxSpeed = 0
+    seat.Torque = 0
+    seat.Parent = model
+    table.insert(parts, seat)
+    for _, part in ipairs(parts) do
+        part.Anchored = false
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0, weld.Part1, weld.Parent = root, part, root
+    end
+    root:SetAttribute("MaxSpeed", 32)
+    root:SetAttribute("FlightEnabled", true)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Pilotar cosechadora"
+    prompt.ObjectText = "Cosechadora de melange"
+    prompt.HoldDuration = 0.6
+    prompt.Parent = seat
+    pcall(function() root:SetNetworkOwner(nil) end)
+end
+
+local function makeLargeShip(position)
+    if folder:FindFirstChild("Nave grande") then return end
+    local model = Instance.new("Model")
+    model.Name = "Nave grande"
+    model.Parent = folder
+    local hull = makePart(model, "Quilla", Vector3.new(112, 9, 70), position + Vector3.new(0, 11, 0),
+        Color3.fromRGB(44, 48, 50), Enum.Material.Metal, false)
+    hull.CanCollide = true
+    model.PrimaryPart = hull
+    local parts = {}
+    local function add(name, size, offset, color, material, transparency)
+        local part = makePart(model, name, size, position + offset, color, material, false)
+        part.Transparency = transparency or 0
+        table.insert(parts, part)
+        return part
+    end
+    local deck = add("Cubierta transitable", Vector3.new(98, 2, 60), Vector3.new(0, 16, 0),
+        Color3.fromRGB(77, 78, 74), Enum.Material.Metal)
+    deck.CanCollide = true
+    add("Mamparo izquierdo", Vector3.new(3, 18, 54), Vector3.new(-49, 26, 0), Color3.fromRGB(53, 56, 57), Enum.Material.Metal)
+    add("Mamparo derecho", Vector3.new(3, 18, 54), Vector3.new(49, 26, 0), Color3.fromRGB(53, 56, 57), Enum.Material.Metal)
+    add("Mamparo de popa", Vector3.new(98, 18, 3), Vector3.new(0, 26, 28), Color3.fromRGB(53, 56, 57), Enum.Material.Metal)
+    local bridge = add("Puente de mando", Vector3.new(30, 14, 20), Vector3.new(0, 26, -18),
+        Color3.fromRGB(37, 47, 52), Enum.Material.Glass, 0.2)
+    bridge.CanCollide = true
+    add("Ala lateral izquierda", Vector3.new(30, 3, 16), Vector3.new(-70, 9, -4), Color3.fromRGB(65, 66, 64), Enum.Material.Metal)
+    add("Ala lateral derecha", Vector3.new(30, 3, 16), Vector3.new(70, 9, -4), Color3.fromRGB(65, 66, 64), Enum.Material.Metal)
+    local pilot = Instance.new("VehicleSeat")
+    pilot.Name = "PilotSeat"
+    pilot.Size = Vector3.new(4, 2, 4)
+    pilot.Position = position + Vector3.new(0, 23, -18)
+    pilot.Anchored = false
+    pilot.CanCollide = false
+    pilot.MaxSpeed = 0
+    pilot.Torque = 0
+    pilot.Parent = model
+    table.insert(parts, pilot)
+    for index = 1, 3 do
+        local passenger = Instance.new("Seat")
+        passenger.Name = "Asiento de pasajero " .. index
+        passenger.Size = Vector3.new(4, 1, 4)
+        passenger.Position = position + Vector3.new((index - 2) * 15, 18, 12)
+        passenger.Anchored = false
+        passenger.Parent = model
+        table.insert(parts, passenger)
+    end
+    for _, part in ipairs(parts) do
+        part.Anchored = false
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0, weld.Part1, weld.Parent = hull, part, hull
+    end
+    hull:SetAttribute("MaxSpeed", 36)
+    hull:SetAttribute("FlightEnabled", true)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Pilotar"
+    prompt.ObjectText = "Nave de transporte"
+    prompt.HoldDuration = 0.6
+    prompt.Parent = pilot
+    pcall(function() hull:SetNetworkOwner(nil) end)
+end
+
+local ergPosition = regionMarkerPosition("DesiertoProfundo", vehiclePoint + Vector3.new(250, 0, 130))
+local caladanPosition = regionMarkerPosition("Caladan", vehiclePoint + Vector3.new(-260, 0, -120))
+makeHarvester(Vector3.new(ergPosition.X + 170, floorY, ergPosition.Z + 55))
+makeLargeShip(Vector3.new(caladanPosition.X + 160, floorY, caladanPosition.Z + 110))
+
+-- Dos puertas de tránsito
 -- Dos puertas de tránsito enlazan Caladan con Arrakeen mediante prompts de proximidad.
 local zones = map:FindFirstChild("Zonas del plan")
 local portalCooldown = {}
@@ -330,14 +456,15 @@ RunService.Heartbeat:Connect(function(dt)
     if heartbeat < 0.05 then return end
     heartbeat = 0
     for _, vehicle in ipairs(folder:GetChildren()) do
-        if vehicle:IsA("Model") and (vehicle.Name == "Ornitóptero" or vehicle.Name == "Rover") then
+        if vehicle:IsA("Model") and (vehicle.Name == "Ornitóptero" or vehicle.Name == "Rover" or vehicle.Name == "Sandbike" or vehicle.Name == "Cosechadora pilotable" or vehicle.Name == "Nave grande") then
             local seat = vehicle:FindFirstChild("PilotSeat")
             local chassis = vehicle:FindFirstChild("Chasis")
             if seat and chassis and seat.Occupant then
                 local speed = chassis:GetAttribute("MaxSpeed") or 48
                 local desired = chassis.CFrame.LookVector * (seat.ThrottleFloat * speed)
                 local oldVelocity = chassis.AssemblyLinearVelocity
-                local vertical = vehicle.Name == "Ornitóptero" and (seat:GetAttribute("FlightAxis") or 0) * 46 or 0
+                local aerial = vehicle.Name == "Ornitóptero" or vehicle.Name == "Cosechadora pilotable" or vehicle.Name == "Nave grande"
+                local vertical = aerial and (seat:GetAttribute("FlightAxis") or 0) * 30 or 0
                 chassis.AssemblyLinearVelocity = Vector3.new(desired.X, vertical == 0 and oldVelocity.Y or vertical, desired.Z)
                 chassis.AssemblyAngularVelocity = Vector3.new(0, -seat.SteerFloat * 1.35, 0)
             end
