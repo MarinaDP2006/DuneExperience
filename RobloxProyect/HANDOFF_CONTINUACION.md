@@ -51,6 +51,9 @@
 - Gusano articulado de 20 segmentos con estela de partículas.
 - Prompt de montura solo para Fremen con `WormHooks=true`.
 - WASD envía dirección al servidor; Espacio desmonta.
+- Se construyen tres cubiertas rocosas en el Erg con volumen `RockSafe` y `StormSafeZone`.
+- La lógica del encuentro protege a jugadores dentro de las cubiertas, el bunker y el interior de la nave; fuera de ellos, el paso del gusano puede causar daño.
+- La comprobación de refugios de Coriolis se actualiza dinámicamente y reconoce las cubiertas recién generadas.
 - El estado `WormRiding` se expone para que el HUD muestre controles específicos.
 - Falta revisar en Studio el recorrido real, la ubicación del jinete, las colisiones, el final de la montura y el rendimiento visual.
 
