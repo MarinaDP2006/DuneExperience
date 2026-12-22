@@ -515,16 +515,6 @@ do
         end
     end
 
-    -- Atreides presence in Arrakeen: a walled embassy adjoining the imperial district.
-    local embassy = c + Vector3.new(-u(340), 0, u(190))
-    block(city, "Embajada Atreides - patio", Vector3.new(u(165), u(3), u(144)),
-        embassy, C.stone, Enum.Material.Slate)
-    steppedKeep(city, "Embajada Atreides", embassy + Vector3.new(0, u(2), -u(8)),
-        u(100), u(90), u(86), C.stone, C.gold, 0)
-    for i = -1, 1 do
-        block(city, "Estandarte Atreides", Vector3.new(u(2), u(40), u(1)),
-            embassy + Vector3.new(i * u(58), u(24), u(70)), C.atreides, Enum.Material.Fabric, 0, 0, false)
-    end
 end
 
 -- Sietch Tabr: a carved cliff settlement, a broad cave mouth and a communal interior.
@@ -758,7 +748,7 @@ end
 local function makeFremenBase()
     local entry = campSpawns.Fremen
     local spawn = entry.Spawn
-    local center = P.Sietch + Vector3.new(0, 0, u(176))
+    local center = P.Sietch + Vector3.new(0, 0, u(250))
     spawn.Position = center + Vector3.new(0, u(3), 0)
     spawn.CFrame = CFrame.new(spawn.Position)
     spawn.Size = Vector3.new(u(14), u(1), u(14))
@@ -790,7 +780,7 @@ end
 local function makeAtreidesBase()
     local entry = campSpawns.Atreides
     local spawn = entry.Spawn
-    local center = P.Arrakeen + Vector3.new(-u(340), 0, u(190))
+    local center = P.Arrakeen + Vector3.new(-u(420), 0, u(95))
     spawn.Position = center + Vector3.new(0, u(3), 0)
     spawn.CFrame = CFrame.new(spawn.Position)
     spawn.Size = Vector3.new(u(14), u(1), u(14))
@@ -818,7 +808,7 @@ end
 local function makeHarkonnenBase()
     local entry = campSpawns.Harkonnen
     local spawn = entry.Spawn
-    local center = P.Carthag + Vector3.new(u(190), 0, u(160))
+    local center = P.Carthag + Vector3.new(u(330), 0, u(240))
     spawn.Position = center + Vector3.new(0, u(3), 0)
     spawn.CFrame = CFrame.new(spawn.Position)
     spawn.Size = Vector3.new(u(14), u(1), u(14))
