@@ -40,21 +40,27 @@ local function setMission(player, step)
     remote:FireClient(player, "Mission", missions[step])
 end
 local function progressMission(player, action, amount)
+    if not player or not player.Parent then return end
     local step = player:GetAttribute("MissionStep") or 1
     if action ~= missionActions[step] then return end
-    local progress = (player:GetAttribute("MissionProgress") or 0) + (amount or 1)
+
+    local increment = math.max(1, math.floor(tonumber(amount) or 1))
     local target = missionTargets[step]
+    local progress = math.min(target, (player:GetAttribute("MissionProgress") or 0) + increment)
+    player:SetAttribute("MissionProgress", progress)
+
     if progress >= target then
         if step == #missions then
+            -- El décimo paso solo puede llegar aquí desde el tablón de la casa.
+            player:SetAttribute("ContractsCompleted", (player:GetAttribute("ContractsCompleted") or 0) + 1)
             player:SetAttribute("Credits", (player:GetAttribute("Credits") or 0) + 200)
-            notify(player, "Contrato de casa completado: +200 créditos")
+            notify(player, "Contrato de casa entregado: +200 créditos")
             setMission(player, 1)
         else
             setMission(player, step + 1)
             notify(player, "Objetivo completado: " .. missions[step + 1])
         end
     else
-        player:SetAttribute("MissionProgress", progress)
         notify(player, "Progreso del contrato: " .. progress .. "/" .. target)
     end
 end
@@ -81,6 +87,7 @@ Players.PlayerAdded:Connect(function(player)
     player:SetAttribute("Storm", false)
     player:SetAttribute("NightSurvived", false)
     player:SetAttribute("Credits", 0)
+    player:SetAttribute("ContractsCompleted", 0)
     setMission(player, 1)
     spawnFor(player)
     task.spawn(function()
@@ -92,7 +99,10 @@ Players.PlayerAdded:Connect(function(player)
             end
             player:SetAttribute("Spice", math.max(0, tonumber(saved.Spice) or 0))
             player:SetAttribute("Credits", math.max(0, tonumber(saved.Credits) or 0))
-            setMission(player, math.clamp(tonumber(saved.MissionStep) or 1, 1, #missions))
+            local savedStep = math.clamp(tonumber(saved.MissionStep) or 1, 1, #missions)
+            setMission(player, savedStep)
+            player:SetAttribute("MissionProgress", math.clamp(tonumber(saved.MissionProgress) or 0, 0, missionTargets[savedStep]))
+            player:SetAttribute("ContractsCompleted", math.max(0, tonumber(saved.ContractsCompleted) or 0))
             spawnFor(player)
         elseif not ok then
             warn("No se pudo cargar el progreso de " .. player.Name .. ": " .. tostring(saved))
@@ -113,7 +123,9 @@ end)
 
 local function savePlayer(player)
     local data = {Faction = player:GetAttribute("Faction"), Spice = player:GetAttribute("Spice") or 0,
-        Credits = player:GetAttribute("Credits") or 0, MissionStep = player:GetAttribute("MissionStep") or 1}
+        Credits = player:GetAttribute("Credits") or 0, MissionStep = player:GetAttribute("MissionStep") or 1,
+        MissionProgress = player:GetAttribute("MissionProgress") or 0,
+        ContractsCompleted = player:GetAttribute("ContractsCompleted") or 0}
     local ok, err = pcall(function()
         progressStore:UpdateAsync("player_" .. player.UserId, function() return data end)
     end)
@@ -224,104 +236,240 @@ task.spawn(function()
     for index = 1, #patrolOffsets do spawnPatroller(index) end
 end)
 
--- Protectores aliados en los puestos Fremen y Atreides; también pueden reabastecer al jugador.
+-- NPC aliados de las tres casas: protectores, guías y tablones de entrega.
 task.spawn(function()
     local map = workspace:WaitForChild("ArrakisMap")
     local npcFolder = workspace:WaitForChild("ArrakisNPCs")
     local aidCooldown = {}
-    local function spawnAlly(faction, index)
+    local guidance = {
+        [1] = "Busca la Cuenca de Hagga y localiza el campo de especia.",
+        [2] = "Recolecta cinco fragmentos de melange.",
+        [3] = "Vende tres unidades de especia al mercader.",
+        [4] = "Durante la tormenta, entra en el refugio del desierto.",
+        [5] = "Activa el thumper del Erg.",
+        [6] = "Mantente con vida hasta el amanecer.",
+        [7] = "Viaja hasta Arrakeen.",
+        [8] = "Alcanza los pasos rocosos de la Muralla Escudo.",
+        [9] = "Regresa al puesto de tu facción.",
+        [10] = "Entrega la cadena en el tablón de tu casa.",
+    }
+    local styles = {
+        Fremen = {Skin = Color3.fromRGB(151,111,79), Cloth = Color3.fromRGB(91,103,77), Accent = Color3.fromRGB(184,145,85), Enemies = {Harkonnen = true}},
+        Atreides = {Skin = Color3.fromRGB(194,151,116), Cloth = Color3.fromRGB(61,86,105), Accent = Color3.fromRGB(191,157,91), Enemies = {Harkonnen = true}},
+        Harkonnen = {Skin = Color3.fromRGB(169,128,104), Cloth = Color3.fromRGB(48,47,48), Accent = Color3.fromRGB(154,48,42), Enemies = {Fremen = true, Atreides = true}},
+    }
+
+    local function getCamp(faction)
         local camp = map:FindFirstChild(faction)
-        local spawn = camp and camp:FindFirstChildWhichIsA("SpawnLocation", true)
-        if not spawn then return end
+        if not camp then return nil, nil end
+        for _, item in ipairs(camp:GetDescendants()) do
+            if item:IsA("SpawnLocation") and item:GetAttribute("Faction") == faction then return camp, item end
+        end
+        return camp, nil
+    end
+
+    local function createBoard(faction, camp, spawn)
+        if not camp or not spawn then return end
+        local boardModel = camp:FindFirstChild("Tablón de contratos")
+        if not boardModel then
+            boardModel = Instance.new("Model")
+            boardModel.Name = "Tablón de contratos"
+            boardModel.Parent = camp
+            local panel = Instance.new("Part")
+            panel.Name = "Panel"
+            panel.Size = Vector3.new(7, 6, 0.8)
+            panel.CFrame = CFrame.new(spawn.Position + Vector3.new(0, 4, -13))
+            panel.Anchored = true
+            panel.Material = Enum.Material.WoodPlanks
+            panel.Color = styles[faction].Cloth
+            panel.Parent = boardModel
+            local trim = Instance.new("Part")
+            trim.Name = "Marco"
+            trim.Size = Vector3.new(7.5, 6.5, 0.35)
+            trim.CFrame = panel.CFrame * CFrame.new(0, 0, -0.48)
+            trim.Anchored = true
+            trim.Material = Enum.Material.Metal
+            trim.Color = styles[faction].Accent
+            trim.Parent = boardModel
+            local surface = Instance.new("SurfaceGui")
+            surface.Face = Enum.NormalId.Front
+            surface.Parent = panel
+            local title = Instance.new("TextLabel")
+            title.Size = UDim2.fromScale(1, 1)
+            title.BackgroundColor3 = Color3.fromRGB(35, 29, 23)
+            title.TextColor3 = Color3.fromRGB(244, 220, 180)
+            title.TextWrapped = true
+            title.Font = Enum.Font.GothamBold
+            title.TextSize = 17
+            title.Text = "CONTRATOS DE CASA\n\nCompleta los diez objetivos\ny vuelve para entregar la cadena."
+            title.Parent = surface
+        end
+        local panel = boardModel:FindFirstChild("Panel")
+        if not panel or not panel:IsA("BasePart") then return end
+        local prompt = panel:FindFirstChild("EntregaContrato")
+        if not prompt then
+            prompt = Instance.new("ProximityPrompt")
+            prompt.Name = "EntregaContrato"
+            prompt.ActionText = "Entregar contrato"
+            prompt.ObjectText = "Tablón " .. faction
+            prompt.HoldDuration = 1
+            prompt.MaxActivationDistance = 12
+            prompt.RequiresLineOfSight = false
+            prompt.Parent = panel
+        end
+        if prompt:GetAttribute("ArrakisBound") then return end
+        prompt:SetAttribute("ArrakisBound", true)
+        prompt.Triggered:Connect(function(player)
+            if player:GetAttribute("Faction") ~= faction then
+                notify(player, "Este tablón pertenece a la casa " .. faction .. ".")
+                return
+            end
+            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if not root or (root.Position - panel.Position).Magnitude > prompt.MaxActivationDistance + 3 then return end
+            local step = player:GetAttribute("MissionStep") or 1
+            if step ~= 10 then
+                notify(player, "Aún no puedes entregar la cadena. Objetivo " .. step .. "/10: " .. missions[step])
+                return
+            end
+            progressMission(player, "FinishContract", 1)
+        end)
+    end
+
+    local function spawnAlly(faction, role)
+        local camp, spawn = getCamp(faction)
+        if not camp or not spawn then
+            warn("No se encontró el spawn de " .. faction .. " para sus NPC aliados.")
+            return
+        end
         local description = Instance.new("HumanoidDescription")
-        local created, model = pcall(function()
+        local ok, model = pcall(function()
             return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
         end)
         description:Destroy()
-        if not created or not model then
-            warn("No se pudo crear el aliado " .. faction .. ": " .. tostring(model))
+        if not ok or not model then
+            warn("No se pudo crear el NPC " .. faction .. ": " .. tostring(model))
             return
         end
-        model.Name = faction .. " Protector " .. index
+
+        local protector = role == "Protector"
+        local displayName
+        if faction == "Harkonnen" then
+            displayName = protector and "Guardia Harkonnen" or "Intendente Harkonnen"
+        elseif faction == "Atreides" then
+            displayName = protector and "Guardia Atreides" or "Guía Atreides"
+        else
+            displayName = protector and "Vigía Fremen" or "Guía Fremen"
+        end
+        model.Name = displayName
         model:SetAttribute("Faction", faction)
-        model:SetAttribute("Combatant", true)
+        model:SetAttribute("Combatant", protector)
+        model:SetAttribute("NPCAlly", true)
+        model:SetAttribute("Role", role)
         model.Parent = npcFolder
+
         local root = model:FindFirstChild("HumanoidRootPart")
         local humanoid = model:FindFirstChildOfClass("Humanoid")
         if not root or not humanoid then model:Destroy(); return end
-        local offset = Vector3.new(index == 1 and -18 or 18, 3, index == 1 and 14 or -14)
+        local offset = protector and Vector3.new(-18,3,14) or Vector3.new(18,3,-14)
         model:PivotTo(CFrame.new(spawn.Position + offset))
-        root:SetNetworkOwner(nil)
-        humanoid.MaxHealth = 125
-        humanoid.Health = 125
-        humanoid.WalkSpeed = 10
-        humanoid.DisplayName = faction .. " Protector"
+        pcall(function() root:SetNetworkOwner(nil) end)
+        humanoid.MaxHealth = protector and 150 or 110
+        humanoid.Health = humanoid.MaxHealth
+        humanoid.WalkSpeed = protector and 12 or 9
+        humanoid.DisplayName = displayName
 
-        local aid = Instance.new("ProximityPrompt")
-        aid.ActionText = "Pedir asistencia"
-        aid.ObjectText = "Protector " .. faction
-        aid.HoldDuration = 0.6
-        aid.MaxActivationDistance = 11
-        aid.Parent = root
-        aid.Triggered:Connect(function(player)
+        local colors = model:FindFirstChildOfClass("BodyColors") or Instance.new("BodyColors")
+        colors.HeadColor3 = styles[faction].Skin
+        colors.TorsoColor3 = styles[faction].Cloth
+        colors.LeftArmColor3 = styles[faction].Cloth
+        colors.RightArmColor3 = styles[faction].Cloth
+        colors.LeftLegColor3 = styles[faction].Cloth
+        colors.RightLegColor3 = styles[faction].Cloth
+        colors.Parent = model
+
+        local prompt = Instance.new("ProximityPrompt")
+        prompt.Name = protector and "Pedir asistencia" or "Consultar guía"
+        prompt.ActionText = protector and "Pedir asistencia" or "Consultar contrato"
+        prompt.ObjectText = displayName
+        prompt.HoldDuration = 0.6
+        prompt.MaxActivationDistance = 11
+        prompt.RequiresLineOfSight = false
+        prompt.Parent = root
+        prompt.Triggered:Connect(function(player)
             if player:GetAttribute("Faction") ~= faction then
-                notify(player, "Este protector solo ayuda a su casa")
+                notify(player, "Este personaje sirve a la casa " .. faction .. ".")
+                return
+            end
+            if not protector then
+                local step = player:GetAttribute("MissionStep") or 1
+                notify(player, "Guía de " .. faction .. ": " .. (guidance[step] or "Consulta el tablón de tu casa."))
                 return
             end
             local now = os.clock()
             if now - (aidCooldown[player] or 0) < 30 then
-                notify(player, "El equipo de apoyo necesita 30 segundos")
+                notify(player, "El equipo de apoyo necesita 30 segundos.")
                 return
             end
             aidCooldown[player] = now
             player:SetAttribute("Water", 100)
             local targetHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if targetHumanoid then targetHumanoid.Health = math.min(targetHumanoid.MaxHealth, targetHumanoid.Health + 30) end
-            notify(player, "El protector te reabasteció: agua y 30 de salud")
+            if targetHumanoid and targetHumanoid.Health > 0 then
+                targetHumanoid.Health = math.min(targetHumanoid.MaxHealth, targetHumanoid.Health + 30)
+            end
+            notify(player, "El protector te reabasteció: agua y hasta 30 de salud.")
         end)
 
         task.spawn(function()
-            local patrolIndex = 0
-            local lastHit = 0
-            local offsets = {Vector3.new(0, 0, 0), Vector3.new(28, 0, 0), Vector3.new(0, 0, 28), Vector3.new(-28, 0, 0)}
+            local patrolIndex, lastHit = 0, 0
+            local patrol = {Vector3.new(0,0,0), Vector3.new(26,0,0), Vector3.new(0,0,26), Vector3.new(-26,0,0)}
             while model.Parent and humanoid.Health > 0 do
                 local npcRoot = model:FindFirstChild("HumanoidRootPart")
                 if not npcRoot then break end
                 local target, targetHumanoid, targetRoot, bestDistance
-                bestDistance = 82
-                for _, player in ipairs(Players:GetPlayers()) do
-                    if player:GetAttribute("Faction") == "Harkonnen" then
-                        local character = player.Character
-                        local candidateHumanoid = character and character:FindFirstChildOfClass("Humanoid")
-                        local candidateRoot = character and character:FindFirstChild("HumanoidRootPart")
-                        if candidateHumanoid and candidateRoot and candidateHumanoid.Health > 0 then
-                            local distance = (candidateRoot.Position - npcRoot.Position).Magnitude
-                            if distance < bestDistance then target, targetHumanoid, targetRoot, bestDistance = player, candidateHumanoid, candidateRoot, distance end
+                bestDistance = protector and 82 or 0
+                if protector then
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        if styles[faction].Enemies[player:GetAttribute("Faction")] then
+                            local character = player.Character
+                            local candidateHumanoid = character and character:FindFirstChildOfClass("Humanoid")
+                            local candidateRoot = character and character:FindFirstChild("HumanoidRootPart")
+                            if candidateHumanoid and candidateRoot and candidateHumanoid.Health > 0 then
+                                local distance = (candidateRoot.Position - npcRoot.Position).Magnitude
+                                if distance < bestDistance then
+                                    target, targetHumanoid, targetRoot, bestDistance = player, candidateHumanoid, candidateRoot, distance
+                                end
+                            end
                         end
                     end
                 end
                 if target and targetRoot and targetHumanoid then
                     humanoid:MoveTo(targetRoot.Position)
-                    if bestDistance < 5 and os.clock() - lastHit > 1.8 then
+                    if bestDistance < 5.5 and os.clock() - lastHit > 1.8 then
                         lastHit = os.clock()
-                        if not target:GetAttribute("Dodging") then targetHumanoid:TakeDamage(target:GetAttribute("Shielding") and 3 or 9) end
+                        if not target:GetAttribute("Dodging") then
+                            targetHumanoid:TakeDamage(target:GetAttribute("Shielding") and 3 or 9)
+                        end
                     end
                 else
-                    patrolIndex = patrolIndex % #offsets + 1
-                    humanoid:MoveTo(spawn.Position + offset + offsets[patrolIndex])
+                    patrolIndex = patrolIndex % #patrol + 1
+                    humanoid:MoveTo(spawn.Position + offset + patrol[patrolIndex])
                 end
                 task.wait(1)
             end
             if model.Parent then
                 task.wait(15)
-                model:Destroy()
-                if workspace:GetAttribute("ArrakisBuilt") then spawnAlly(faction, index) end
+                if model.Parent then model:Destroy() end
+                if workspace:GetAttribute("ArrakisBuilt") and camp.Parent then spawnAlly(faction, role) end
             end
         end)
     end
-    for _, faction in ipairs({"Fremen", "Atreides"}) do
-        spawnAlly(faction, 1)
-        spawnAlly(faction, 2)
+
+    Players.PlayerRemoving:Connect(function(player) aidCooldown[player] = nil end)
+    for _, faction in ipairs({"Fremen", "Atreides", "Harkonnen"}) do
+        local camp, spawn = getCamp(faction)
+        createBoard(faction, camp, spawn)
+        spawnAlly(faction, "Protector")
+        spawnAlly(faction, "Guide")
     end
 end)
 
@@ -383,7 +531,7 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         end
         local zones = workspace:FindFirstChild("ArrakisMap") and workspace.ArrakisMap:FindFirstChild("Zonas del plan")
         local zone = zones and zones:FindFirstChild(arg)
-        local marker = zone and zone:FindFirstChild("Marcador de zona")
+        local marker = zone and (zone:FindFirstChild("Marcador de zona") or zone)
         local character = player.Character
         local destinationCFrame = marker and (marker:IsA("BasePart") and marker.CFrame or marker:IsA("Model") and marker:GetPivot())
         if destinationCFrame and character and character:FindFirstChild("HumanoidRootPart") then
@@ -524,9 +672,28 @@ task.spawn(function()
         local name = item.Name:lower()
         if item:IsA("BasePart") and (name:find("especia") or name:find("spice")) then deposit = item; break end
     end
-    if not deposit then warn("No se encontró un campo de especia en ArrakisMap"); return end
     local foundation = workspace:FindFirstChild("ArrakisFoundation")
-    local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2 or deposit.Position.Y
+    local groundY = foundation and foundation.Position.Y + foundation.Size.Y / 2 or 0
+    if not deposit then
+        -- La pasada visual puede no traer un depósito todavía: crear un campo jugable en el Erg.
+        local zones = map:FindFirstChild("Zonas del plan")
+        local erg = zones and zones:FindFirstChild("DesiertoProfundo")
+        local marker = erg and erg:FindFirstChild("Marcador de zona")
+        local fieldPosition = marker and marker:IsA("BasePart") and marker.Position
+            or Vector3.new(foundation and foundation.Position.X or 0, groundY, foundation and foundation.Position.Z or 0)
+        deposit = Instance.new("Part")
+        deposit.Name = "Campo de especia"
+        deposit.Shape = Enum.PartType.Cylinder
+        deposit.Size = Vector3.new(2, 150, 115)
+        deposit.CFrame = CFrame.new(fieldPosition.X, groundY + 1.2, fieldPosition.Z) * CFrame.Angles(0, 0, math.pi / 2)
+        deposit.Anchored = true
+        deposit.CanCollide = false
+        deposit.Material = Enum.Material.Sand
+        deposit.Color = Color3.fromRGB(179, 105, 54)
+        deposit.Transparency = 0.12
+        deposit.Parent = erg or map
+    end
+    if not foundation then groundY = deposit.Position.Y - deposit.Size.Y / 2 end
     local rng = Random.new()
     local function createShard(position)
         local shard = Instance.new("Part")
@@ -645,14 +812,15 @@ task.spawn(function()
         return root and position and (root.Position - position).Magnitude <= radius
     end
     local function findSpiceDestination()
-        local basin = zones:FindFirstChild("CuencaHagga")
-        local marker = basin and basin:FindFirstChild("Marcador de zona")
-        if marker and worldPosition(marker) then return marker end
         for _, item in ipairs(map:GetDescendants()) do
-            if item:IsA("BasePart") and (item.Name:lower():find("campo de especia") or item.Name:lower():find("depósito de especia")) then
+            local lowerName = item.Name:lower()
+            if item:IsA("BasePart") and (lowerName:find("campo de especia") or lowerName:find("depósito de especia") or lowerName:find("spice field")) then
                 return item
             end
         end
+        local basin = zones:FindFirstChild("CuencaHagga")
+        local marker = basin and basin:FindFirstChild("Marcador de zona")
+        if marker and worldPosition(marker) then return marker end
         return nil
     end
     while true do
@@ -669,9 +837,9 @@ task.spawn(function()
             elseif currentAction == "ReachArrakeen" or currentAction == "ReachShieldWall" then
                 local name = currentAction == "ReachArrakeen" and "Arrakeen" or "MurallaEscudo"
                 local region = zones:FindFirstChild(name)
-                local marker = region and region:FindFirstChild("Marcador de zona")
+                local marker = region and (region:FindFirstChild("Marcador de zona") or region)
                 if marker and near(player, marker, 120) then progressMission(player, currentAction) end
-            elseif currentAction == "ReturnCamp" or currentAction == "FinishContract" then
+            elseif currentAction == "ReturnCamp" then
                 local camp = map:FindFirstChild(player:GetAttribute("Faction") or "Fremen")
                 local spawn
                 if camp then for _, item in ipairs(camp:GetDescendants()) do if item:IsA("SpawnLocation") then spawn = item; break end end end

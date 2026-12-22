@@ -1,0 +1,44 @@
+name: Sync Luau into the existing Dune Experience place
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "RobloxProyect/src/ArrakisServer.lua"
+      - "RobloxProyect/src/ArrakisClient.lua"
+      - "RobloxProyect/src/ArrakisActivities.lua"
+      - "RobloxProyect/build_place.py"
+      - ".github/workflows/sync-dune-place.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update-existing-place:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Install zstd
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd
+
+      - name: Embed the Luau sources in the existing place
+        run: python3 RobloxProyect/build_place.py
+
+      - name: Commit only the existing place file
+        run: |
+          if git diff --quiet -- "RobloxProyect/Dune Experience.rbxl"; then
+            echo "The existing place already contains these sources."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "RobloxProyect/Dune Experience.rbxl"
+          git commit -m "Update gameplay scripts in the existing Dune Experience place"
+          git push origin HEAD:main

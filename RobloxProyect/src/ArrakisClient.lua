@@ -381,9 +381,10 @@ local function refresh()
     local target = math.max(1, player:GetAttribute("MissionTarget") or 1)
     local progress = math.clamp((player:GetAttribute("MissionProgress") or 0) / target, 0, 1)
     missionFill.Size = UDim2.new(progress, 0, 1, 0)
-    inventoryContents.Text = string.format("CASA   %s\nEQUIPO   %s\nESPECIA   %d\nCRÉDITOS   %d\nAGUA   reciclaje infinito\nDEFENSA   %s\n\nI equipo  •  M mapa",
+    inventoryContents.Text = string.format("CASA   %s\nEQUIPO   %s\nESPECIA   %d\nCRÉDITOS   %d\nCONTRATOS ENTREGADOS   %d\nAGUA   reciclaje infinito\nDEFENSA   %s\n\nI equipo  •  M mapa",
         faction, player:GetAttribute("Equipment") or "Crysknife", player:GetAttribute("Spice") or 0,
-        player:GetAttribute("Credits") or 0, player:GetAttribute("Shielding") and "escudo activo" or "normal")
+        player:GetAttribute("Credits") or 0, player:GetAttribute("ContractsCompleted") or 0,
+        player:GetAttribute("Shielding") and "escudo activo" or "normal")
 end
 local function bindHealth(character)
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -430,7 +431,7 @@ task.spawn(function()
         task.wait(0.5)
     end
 end)
-for _, attribute in ipairs({"Faction", "Equipment", "Spice", "Credits", "Storm", "Shielding", "Mission", "MissionStep", "MissionProgress", "MissionTarget"}) do
+for _, attribute in ipairs({"Faction", "Equipment", "Spice", "Credits", "ContractsCompleted", "Storm", "Shielding", "Mission", "MissionStep", "MissionProgress", "MissionTarget"}) do
     player:GetAttributeChangedSignal(attribute):Connect(refresh)
 end
 refresh()
