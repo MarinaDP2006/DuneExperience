@@ -59,8 +59,8 @@
 
 ### Vehículos
 - Ornitóptero y rover preexistentes.
-- Sandbike adicional, con velocidad superior al rover.
-- Cosechadora de melange pilotable, con cabina, boca recolectora y asiento de piloto.
+- Sandbike adicional, con modelo estrecho de dos ruedas y velocidad superior al rover.
+- Cosechadora de melange pilotable, con cabina, boca recolectora y asiento de piloto. Al pasar sobre fragmentos de melange, los recoge, incrementa el atributo de especia y progresa la misión; el recurso reaparece tras 18 segundos.
 - Nave grande, con cubierta transitable, puente de mando y tres asientos de pasajeros.
 - La nave y la cosechadora tienen eje vertical asignado al control de vuelo. Falta probar física, estabilidad, asientos y colisiones en Studio.
 
