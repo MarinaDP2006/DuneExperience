@@ -46,6 +46,7 @@
 - Habitantes civiles neutrales en Arrakeen, Sietch Tabr, Pueblo Harko y Caladan.
 - Los habitantes están marcados `Combatant=false` y caminan por rutas locales.
 - Se corrigió el nivel de aparición de la patrulla y se añadió PathfindingService en patrulla y persecución. La navegación todavía necesita pruebas de rutas reales y rendimiento.
+- Si un NPC hostil de otra facción golpea al jugador y este cae derrotado en los siguientes 12 segundos, pierde el 20% de su especia actual. Una muerte sin daño reciente de NPC no activa el robo.
 
 ### Tormenta y supervivencia
 - Ciclo día/noche: día de seis minutos y noche de cuatro minutos.
