@@ -956,10 +956,23 @@ end)
 task.spawn(function()
     local map = workspace:WaitForChild("ArrakisMap")
     local shelters = {}
-    for _, item in ipairs(map:GetDescendants()) do
-        if item:IsA("BasePart") and item.Name:lower():find("refugio") then table.insert(shelters, item) end
+    local nextShelterRefresh = 0
+    local function refreshShelters()
+        table.clear(shelters)
+        for _, item in ipairs(map:GetDescendants()) do
+            local lowerName = item.Name:lower()
+            if item:IsA("BasePart") and (
+                lowerName:find("refugio")
+                or item:GetAttribute("StormSafeZone") == true
+                or item:GetAttribute("RockSafe") == true
+            ) then
+                table.insert(shelters, item)
+            end
+        end
+        nextShelterRefresh = os.clock() + 10
     end
     while true do
+        if os.clock() >= nextShelterRefresh then refreshShelters() end
         if workspace:GetAttribute("StormActive") then
             for _, player in ipairs(Players:GetPlayers()) do
                 local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -967,8 +980,19 @@ task.spawn(function()
                 if root and humanoid and humanoid.Health > 0 then
                     local safe = false
                     for _, item in ipairs(shelters) do
-                        if item.Parent and (root.Position - item.Position).Magnitude < 48 then
-                            safe = true; break
+                        if item.Parent then
+                            if item:GetAttribute("StormSafeZone") == true or item:GetAttribute("RockSafe") == true then
+                                local localPoint = item.CFrame:PointToObjectSpace(root.Position)
+                                if math.abs(localPoint.X) <= item.Size.X * 0.5
+                                    and math.abs(localPoint.Y) <= item.Size.Y * 0.5
+                                    and math.abs(localPoint.Z) <= item.Size.Z * 0.5 then
+                                    safe = true
+                                    break
+                                end
+                            elseif (root.Position - item.Position).Magnitude < 48 then
+                                safe = true
+                                break
+                            end
                         end
                     end
                     if not safe and not player:GetAttribute("Dodging") then
@@ -981,7 +1005,7 @@ task.spawn(function()
     end
 end)
 
--- Especia colocada sobre el campo del mapa existente; cada fragmento se reclama una sola vez.
+-- Especia colocada sobre el campo del mapa existente; cada fragmento se reclama una sola vez.-- Especia colocada sobre el campo del mapa existente; cada fragmento se reclama una sola vez.
 task.spawn(function()
     local map = workspace:WaitForChild("ArrakisMap")
     local deposit
