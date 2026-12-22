@@ -115,7 +115,7 @@ def main() -> None:
                     new_payload = pack_source_property(LOCAL_SCRIPT_CLASS, [client])
                     replaced_local_scripts = 1
                 compressed = zstd(new_payload)
-                chunk = kind + CHUNK_HEADER.pack(kind, len(compressed), len(new_payload), reserved) + compressed
+                chunk = CHUNK_HEADER.pack(kind, len(compressed), len(new_payload), reserved) + compressed
 
         output.append(chunk)
         offset = chunk_end
