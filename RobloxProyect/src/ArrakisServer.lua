@@ -594,7 +594,8 @@ remote.OnServerEvent:Connect(function(player, action, arg)
             if humanoid and model ~= character then
                 local targetPlayer = Players:GetPlayerFromCharacter(model)
                 local targetFaction = targetPlayer and targetPlayer:GetAttribute("Faction") or model:GetAttribute("Faction")
-                if targetFaction ~= player:GetAttribute("Faction") then
+                local targetCombatant = model:GetAttribute("Combatant")
+                if targetFaction ~= player:GetAttribute("Faction") and targetCombatant ~= false then
                     local damage = profile.Damage
                     if targetPlayer and targetPlayer:GetAttribute("Dodging") then damage = 0
                     elseif targetPlayer and targetPlayer:GetAttribute("Shielding") then damage = 4 end

@@ -1,5 +1,6 @@
 -- Dune Experience: comerciantes, refugios y vehículos montables del mismo place.
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local map = Workspace:WaitForChild("ArrakisMap")
@@ -47,21 +48,139 @@ if not brokerModel then
     prompt.MaxActivationDistance = 12
     prompt.Parent = broker
 end
+local function sellSpice(player)
+    local spice = player:GetAttribute("Spice") or 0
+    if spice < 1 then
+        remote:FireClient(player, "Toast", "No tienes especia para vender")
+        return
+    end
+    player:SetAttribute("Spice", spice - 1)
+    player:SetAttribute("Credits", (player:GetAttribute("Credits") or 0) + 10)
+    missionAction:Fire(player, "SellSpice", 1)
+    remote:FireClient(player, "Toast", "Melange vendido: +10 créditos")
+end
+
 local broker = brokerModel:FindFirstChild("Broker")
 local tradePrompt = broker and broker:FindFirstChildOfClass("ProximityPrompt")
 if tradePrompt and not tradePrompt:GetAttribute("ArrakisBound") then
     tradePrompt:SetAttribute("ArrakisBound", true)
-    tradePrompt.Triggered:Connect(function(player)
-        local spice = player:GetAttribute("Spice") or 0
-        if spice < 1 then
-            remote:FireClient(player, "Toast", "No tienes especia para vender")
+    tradePrompt.Triggered:Connect(sellSpice)
+end
+
+-- Comerciantes humanos en cada puesto de facción; intercambian solo recursos del juego.
+local merchantStyles = {
+    Fremen = {Skin = Color3.fromRGB(151,111,79), Cloth = Color3.fromRGB(91,103,77), Accent = Color3.fromRGB(184,145,85)},
+    Atreides = {Skin = Color3.fromRGB(194,151,116), Cloth = Color3.fromRGB(61,86,105), Accent = Color3.fromRGB(191,157,91)},
+    Harkonnen = {Skin = Color3.fromRGB(169,128,104), Cloth = Color3.fromRGB(48,47,48), Accent = Color3.fromRGB(154,48,42)},
+}
+local function createFactionMerchant(faction)
+    local camp = map:FindFirstChild(faction)
+    local spawn
+    if camp then
+        for _, item in ipairs(camp:GetDescendants()) do
+            if item:IsA("SpawnLocation") and item:GetAttribute("Faction") == faction then
+                spawn = item
+                break
+            end
+        end
+    end
+    if not camp or not spawn then
+        warn("No se encontró la base de " .. faction .. " para su comerciante.")
+        return
+    end
+
+    local merchantName = "Mercader de especia - " .. faction
+    local merchant = camp:FindFirstChild(merchantName)
+    if not merchant then
+        merchant = Instance.new("Model")
+        merchant.Name = merchantName
+        merchant.Parent = camp
+    end
+
+    local counter = merchant:FindFirstChild("Mostrador")
+    if not counter then
+        counter = makePart(merchant, "Mostrador", Vector3.new(12, 4, 5),
+            spawn.Position + Vector3.new(0, 2, 27), merchantStyles[faction].Cloth, Enum.Material.Wood)
+    end
+
+    local character = merchant:FindFirstChild("Personaje")
+    if not character then
+        local description = Instance.new("HumanoidDescription")
+        local ok, model = pcall(function()
+            return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+        end)
+        description:Destroy()
+        if not ok or not model then
+            warn("No se pudo crear el mercader " .. faction .. ": " .. tostring(model))
             return
         end
-        player:SetAttribute("Spice", spice - 1)
-        player:SetAttribute("Credits", (player:GetAttribute("Credits") or 0) + 10)
-        missionAction:Fire(player, "SellSpice", 1)
-        remote:FireClient(player, "Toast", "Melange vendido: +10 créditos")
-    end)
+
+        character = model
+        character.Name = "Personaje"
+        character:SetAttribute("Faction", faction)
+        character:SetAttribute("Combatant", false)
+        character:SetAttribute("NPCAlly", true)
+        character:SetAttribute("Role", "Merchant")
+        character.Parent = merchant
+
+        local bodyColors = character:FindFirstChildOfClass("BodyColors") or Instance.new("BodyColors")
+        bodyColors.HeadColor3 = merchantStyles[faction].Skin
+        bodyColors.TorsoColor3 = merchantStyles[faction].Cloth
+        bodyColors.LeftArmColor3 = merchantStyles[faction].Cloth
+        bodyColors.RightArmColor3 = merchantStyles[faction].Cloth
+        bodyColors.LeftLegColor3 = merchantStyles[faction].Cloth
+        bodyColors.RightLegColor3 = merchantStyles[faction].Cloth
+        bodyColors.Parent = character
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.DisplayName = "Mercader " .. faction
+            humanoid.MaxHealth = 100
+            humanoid.Health = 100
+            humanoid.WalkSpeed = 0
+            humanoid.AutoRotate = false
+        end
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if root then
+            pcall(function() root:SetNetworkOwner(nil) end)
+            character:PivotTo(CFrame.new(spawn.Position + Vector3.new(0, 3, 18)))
+        end
+
+        local insignia = makePart(character, "Insignia del mercader", Vector3.new(0.7, 0.7, 0.12),
+            Vector3.new(0, 0, 0), merchantStyles[faction].Accent, Enum.Material.Metal, false)
+        insignia.CanCollide = false
+        insignia.Massless = true
+        local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+        if torso and torso:IsA("BasePart") then
+            insignia.CFrame = torso.CFrame * CFrame.new(0, 0.15, -torso.Size.Z / 2 - 0.07)
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0, weld.Part1, weld.Parent = torso, insignia, insignia
+        else
+            insignia:Destroy()
+        end
+    end
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local prompt = root:FindFirstChild("VenderMelange")
+    if not prompt then
+        prompt = Instance.new("ProximityPrompt")
+        prompt.Name = "VenderMelange"
+        prompt.ActionText = "Vender 1 especia"
+        prompt.ObjectText = "Mercader " .. faction
+        prompt.HoldDuration = 0.6
+        prompt.MaxActivationDistance = 12
+        prompt.RequiresLineOfSight = false
+        prompt.Parent = root
+    end
+    if not prompt:GetAttribute("ArrakisBound") then
+        prompt:SetAttribute("ArrakisBound", true)
+        prompt.Triggered:Connect(sellSpice)
+    end
+end
+
+for _, faction in ipairs({"Fremen", "Atreides", "Harkonnen"}) do
+    createFactionMerchant(faction)
 end
 
 local rest = folder:FindFirstChild("Puesto de descanso")
