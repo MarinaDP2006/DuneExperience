@@ -1,17 +1,28 @@
-﻿# Dune Experience
+# Dune Experience
 
-Proyecto de Roblox Studio. El juego conserva el nombre **Dune Experience** y se actualiza en el mismo place: `RobloxProyect/Dune Experience.rbxl`.
+Proyecto Roblox Studio. El juego conserva el nombre **Dune Experience** y se actualiza exclusivamente en el place existente: `RobloxProyect/Dune Experience.rbxl`.
 
-## Archivos
+## Archivos principales
 
-- `RobloxProyect/src/`: fuentes Luau del place, servidor, HUD y actividades.
-- `RobloxProyect/PROMPT_MAPA_IA.md`: encargo para construir el mapa según el PDF. Adjunta el PDF completo.
-- `RobloxProyect/HANDOFF_CONTINUACION.md`: estado, límites y tareas pendientes.
-- `assets/capturas-funcionamiento/`: capturas del proyecto.
-- `Planning DUNE Arrakis — Roblox.pdf`: referencia de diseño.
+- `RobloxProyect/Dune Experience.rbxl`: place original, actualizado en el mismo archivo.
+- `RobloxProyect/src/`: fuentes Luau del servidor, HUD y actividades.
+- `RobloxProyect/build_place.py`: integra las fuentes en el place binario existente y valida los bloques Source antes de escribir.
+- `.github/workflows/sync-dune-place.yml`: sincroniza automáticamente las fuentes con el único place. El workflow solo confirma el archivo `.rbxl`; no crea places ni publica la experiencia.
+- `RobloxProyect/PROMPT_MAPA_IA.md`: encargo para completar el mapa según el PDF. Adjunta el PDF completo.
+- `RobloxProyect/HANDOFF_CONTINUACION.md`: estado detallado, límites y tareas pendientes.
+- `assets/capturas-funcionamiento/`: capturas disponibles del proyecto.
+- `Planning DUNE Arrakis — Roblox.pdf`: documento principal de diseño.
 
-El mapa sigue siendo provisional y está delegado a otra IA. Las funciones están en desarrollo y todavía no se han probado en Play. Consulta el handoff antes de continuar. No crees otra experience/place, no cambies el nombre y no publiques el juego.
+## Funcionalidad en las fuentes actuales
+
+Incluye facciones Fremen, Atreides y Harkonnen; HUD adaptable; recolección y venta validada de especia; créditos y DataStore; ciclo día/noche y tormenta; refugios; esquiva, escudo y destiltraje; thumper y Shai-Hulud; vehículos, portales y viaje rápido; guardias hostiles; protectores y guías aliados para las tres casas; y una cadena de diez objetivos con tablón de entrega, validación en servidor y guardado del progreso parcial.
+
+## Estado
+
+El mapa sigue siendo provisional y está delegado a otra IA. Los scripts se han sincronizado en el place original mediante GitHub Actions y se ha validado la integridad de los bloques Source. **Todavía no se ha probado el comportamiento en Play de Roblox Studio**, por lo que no se considera terminado ni listo para publicar.
+
+No crear otra experience/place, no cambiar el nombre, no publicar el juego y no añadir compras, VIP ni monetización sin aprobación explícita.
 
 ## Abrir en Studio
 
-Abre `RobloxProyect/Dune Experience.rbxl`. Las fuentes de `RobloxProyect/src/` sirven para revisar y actualizar los scripts dentro del mismo place.
+Abre `RobloxProyect/Dune Experience.rbxl`. Las fuentes de `RobloxProyect/src/` se conservan como referencia y se sincronizan con el mismo place a través del workflow del repositorio.
