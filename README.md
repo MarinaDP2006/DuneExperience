@@ -13,6 +13,10 @@ Proyecto Roblox Studio. El juego conserva el nombre **Dune Experience** y se act
 - `assets/capturas-funcionamiento/`: capturas disponibles del proyecto.
 - `Planning DUNE Arrakis — Roblox.pdf`: documento principal de diseño.
 
+## Generador del mapa
+
+`RobloxProyect/src/BuildArrakisMap.lua` contiene el generador visual `ArtPass_02`. Ejecútalo en la Command Bar de Roblox Studio, en modo Edición, con el place original abierto. Reemplaza la pasada visual provisional y conserva los spawns, marcadores y sistemas de juego. Instrucciones y regiones: `RobloxProyect/MAPA.md`.
+
 ## Funcionalidad en las fuentes actuales
 
 Incluye facciones Fremen, Atreides y Harkonnen; HUD adaptable; recolección y venta validada de especia; comerciantes humanoides en las tres bases; créditos y DataStore; ciclo día/noche y tormenta; refugios; esquiva, escudo y destiltraje; thumper y Shai-Hulud; vehículos, portales y viaje rápido; guardias hostiles; protectores y guías aliados para las tres casas; y una cadena de diez objetivos con tablón de entrega, validación en servidor y guardado del progreso parcial.

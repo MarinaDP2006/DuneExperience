@@ -5,7 +5,7 @@
 - El juego se llama **Dune Experience**. Actualizar solo `RobloxProyect/Dune Experience.rbxl`; no crear otro place ni cambiar el nombre.
 - La usuaria autorizó actualizar su repositorio existente: https://github.com/MarinaDP2006/DuneExperience, rama `main`.
 - No pedirle que lo pruebe hasta terminar todas las funciones acordadas y revisar que el place esté listo.
-- La usuaria delegó el mapa y las ubicaciones a otra IA. El mapa actual es provisional y no se debe describir como terminado. El mapa final debe cubrir toda la base y seguir las imágenes y requisitos del PDF; acabado cinematográfico, artesanal y coherente, sin aspecto de bloques básicos, Minecraft, plantilla o geometría aleatoria.
+- La usuaria ha reasignado el trabajo: ChatGPT escribe los scripts de mapa, bases, vehículos y gusano; Claude se encarga de la interfaz y del funcionamiento de la interfaz. No delegar ahora el mapa a otra IA. El mapa actual sigue siendo provisional hasta ejecutar y revisar `src/BuildArrakisMap.lua` en Studio. El mapa final debe cubrir toda la base y seguir las imágenes y requisitos del PDF; acabado cinematográfico, artesanal y coherente, sin aspecto de bloques básicos, Minecraft, plantilla o geometría aleatoria.
 - Guardar capturas del trabajo en `assets/capturas-funcionamiento`. No inventar capturas de funcionamiento: solo guardar capturas reales de Studio.
 - No añadir compras, VIP ni monetización sin aprobación explícita. No publicar el juego.
 
@@ -14,7 +14,8 @@
 - PDF: `Planning DUNE Arrakis — Roblox.pdf`.
 - Place: `RobloxProyect/Dune Experience.rbxl`.
 - Fuentes: `RobloxProyect/src/ArrakisServer.lua`, `ArrakisClient.lua`, `ArrakisActivities.lua`, `ArrakisVisualPass.lua`, `BuildArrakisMap.lua`.
-- Constructor/sincronizador: `RobloxProyect/build_place.py`.
+- Generador visual para ejecutar en Studio: `RobloxProyect/src/BuildArrakisMap.lua`.
+- Constructor/sincronizador de fuentes: `RobloxProyect/build_place.py`.
 - Workflow: `.github/workflows/sync-dune-place.yml`.
 - Prompt de mapa para la otra IA: `RobloxProyect/PROMPT_MAPA_IA.md` (adjuntar también el PDF completo).
 - Repositorio GitHub: `MarinaDP2006/DuneExperience`, rama `main`.
@@ -57,9 +58,15 @@
 - La tienda Robux, Game Passes y VIP siguen deliberadamente fuera del alcance hasta recibir aprobación explícita. Los comerciantes actuales solo intercambian especia por créditos del juego.
 - No se ha implementado la nave grande transitable ni la cosechadora pilotable descritas en el PDF.
 
+## Reparto de trabajo actualizado
+
+- ChatGPT: generador del mapa y bases, vehículos de exploración, gusano Shai-Hulud con comportamiento de aparición y movimiento, NPC aliados y sistemas de juego no relacionados con interfaz.
+- Claude: diseño e implementación de la interfaz, HUD, menús, accesibilidad y funcionamiento de sus controles. Coordinar nombres de RemoteEvents y atributos antes de fusionar cambios.
+- No se añaden sistemas de armas ni mecánicas de uso de armas.
+
 ## Tareas pendientes
 
-1. Recibir el mapa de la otra IA y revisar que cubra toda la base, mantenga las regiones, marcadores, rutas, spawns e interacciones y siga las referencias del PDF.
+1. Ejecutar `RobloxProyect/src/BuildArrakisMap.lua` en Studio, revisar la escala y la composición de las regiones desde varias alturas y corregir cualquier desajuste visual. El generador conserva los sistemas y spawns existentes.
 2. En Roblox Studio, revisar Output y probar en entorno controlado los NPC, prompts, los diez contratos, venta, refugio/tormenta, thumper, supervivencia nocturna, respawn por facción, DataStore, comerciantes, vehículos, portales, colisiones y rendimiento.
 3. Corregir cualquier error de ejecución y ajustar la UI para distintos tamaños de pantalla.
 4. Cuando mapa y funciones estén listos, guardar el place original y obtener capturas reales generales y cercanas en `assets/capturas-funcionamiento`.

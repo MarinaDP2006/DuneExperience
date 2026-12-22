@@ -1,28 +1,31 @@
-﻿# Mapa de Dune Experience
+# Mapa de Dune Experience
 
-## Requisito y referencia
+## Dirección de arte
 
-El mapa debe cubrir toda la superficie de la base original del archivo `RobloxProyect/Dune Experience.rbxl`. Se conserva `Workspace.ArrakisFoundation`, y la capa de arena `Workspace.ArrakisMap/Playa de Arrakis` tiene sus mismas dimensiones. La distribución y siluetas de las regiones se están reconstruyendo tomando como guía el PDF `Planning DUNE Arrakis — Roblox (3 Días).pdf`; esta pasada aún es un prototipo geométrico y necesita más trabajo artístico para acercarse a las referencias.
+El mapa se genera desde `src/BuildArrakisMap.lua` ejecutándolo en Roblox Studio, en modo Edición, mediante la Command Bar. Es un generador idempotente: sustituye únicamente `Workspace.ArrakisMap/ArtPass_02` y los placeholders visuales conocidos. Conserva `ArrakisFoundation`, `Zonas del plan`, los marcadores de misión, los SpawnLocations de las tres facciones, `ArrakisActivities`, NPC, prompts, remotos y scripts.
 
-## Regiones del PDF incluidas en la pasada visual
+## Composición según el PDF
 
-- Cuenca de Hagga: anillo de roca y núcleo mineral.
-- Arrakeen: palacio de arenisca escalonado y explanada para ornitópteros.
-- Sietch Tabr: entrada de caverna encajada en roca y depósito de agua.
-- Pueblo Harko / Carthag: torres de fundición y luces rojas.
-- Desierto Profundo: erg de dunas.
-- Caladan: fortaleza octogonal de piedra gris y vegetación.
-- Refugios del desierto: refugio de tormenta y plataforma de aterrizaje.
-- Muralla Escudo: formaciones rocosas perimetrales.
+- **Cuenca de Hagga:** gran cuenca de impacto, anillos erosionados y lecho mineral.
+- **Arrakeen:** ciudad monumental de piedra, palacio brutalista escalonado, patios, barrios de arenisca, puerto y hangares de ornitópteros. Incluye una presencia Atreides.
+- **Sietch Tabr:** asentamiento Fremen excavado en un acantilado, boca de cueva, sala común, cámaras y cisternas.
+- **Carthag / Pueblo Harko:** capital industrial oscura, palacio de fundición, cúpulas estriadas, chimeneas, tuberías y señalización roja.
+- **Erg / Desierto Profundo:** dunas largas y conectadas, campo de especia, cosechadora reconocible y rutas de exploración.
+- **Refugios:** plataforma de aterrizaje y bunker anti-tormenta con volumen seguro compatible con el servidor.
+- **Caladan:** isla costera, agua, fortaleza octogonal de piedra oscura, patio y vegetación.
+- **Muralla Escudo:** herradura de cañones, estratos rocosos y pasos naturales.
 
-Las bases Fremen, Atreides y Harkonnen se han colocado junto a Sietch Tabr, Arrakeen y Pueblo Harko. El mapa todavía tiene formas de bloque y zonas vacías; **no está aprobado visualmente ni listo para que la usuaria lo pruebe**.
+## Ejecución
 
-## Fuentes y capturas
+1. Abrir `RobloxProyect/Dune Experience.rbxl` en Roblox Studio.
+2. Entrar en modo Edición, no en Play.
+3. Abrir el archivo `RobloxProyect/src/BuildArrakisMap.lua` desde GitHub o desde la carpeta local del repositorio.
+4. Copiar todo el script y pegarlo en la Command Bar de Studio.
+5. Ejecutarlo una sola vez. Esperar al mensaje `ArtPass_02 generado`.
+6. Guardar con Ctrl+S en el mismo `.rbxl`.
 
-- `src/BuildArrakisMap.lua`: greybox y puestos iniciales.
-- `src/ArrakisVisualPass.lua`: pasada visual reproducible desde la barra de comandos de Studio.
-- `assets/capturas-funcionamiento/arrakis-pasada-visual.jpg`: captura previa.
-- `assets/capturas-funcionamiento/arrakis-zonas-pdf-overview.jpg`: vista general más reciente en Studio.
-- `Dune Experience.before-map.rbxl`: copia de seguridad previa al mapa.
+Se puede volver a ejecutar: elimina solamente su propia capa de arte y los placeholders de la pasada antigua antes de construirla de nuevo.
 
-Todas las modificaciones del lugar se guardan en el único archivo `RobloxProyect/Dune Experience.rbxl`. No crear ni publicar otra experience.
+## Validación pendiente
+
+El script está preparado para el place y conserva los nombres de zonas, marcadores y spawns requeridos por los sistemas actuales. Aún debe ejecutarse dentro de Roblox Studio para validar geometría, escala real, terreno y rendimiento. No se debe marcar el mapa como terminado ni generar capturas de funcionamiento hasta completar esa revisión.
