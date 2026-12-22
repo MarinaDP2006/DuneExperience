@@ -46,6 +46,17 @@
 - **No se ha iniciado Play ni se ha verificado el comportamiento en ejecución de Roblox Studio.** El empaquetado correcto no demuestra que las interacciones, NPC, DataStore, vehículos o colisiones funcionen dentro del motor.
 - El mapa sigue siendo una pasada provisional. La construcción artística final continúa delegada.
 
+## Diferencias pendientes respecto al PDF
+
+- La implementación actual contiene una cadena funcional compartida de 10 pasos. El PDF prevé 10 misiones por facción (30 en total), con plazos en días reales y reinicio al expirar; esa separación y el temporizador todavía no están implementados.
+- El gusano emerge con el thumper, pero falta la mecánica de montar Shai-Hulud con ganchos Fremen y su control dedicado. El modelo visual del gusano sigue siendo segmentado y provisional.
+- La tormenta todavía no tiene partículas ni audio ambientales.
+- Las patrullas aliadas y enemigas usan órdenes de movimiento sencillas; falta pulir navegación, animaciones de trabajo y comportamiento al robar especia tras derrotar al jugador.
+- El inventario sigue siendo informativo: no tiene slots arrastrables ni gestión real de objetos equipables.
+- Falta el menú completo previsto en el PDF, con opciones gráficas/sonido/dificultad, filtros de daltonismo y los ajustes de lectura completos.
+- La tienda Robux, Game Passes y VIP siguen deliberadamente fuera del alcance hasta recibir aprobación explícita. Los comerciantes actuales solo intercambian especia por créditos del juego.
+- No se ha implementado la nave grande transitable ni la cosechadora pilotable descritas en el PDF.
+
 ## Tareas pendientes
 
 1. Recibir el mapa de la otra IA y revisar que cubra toda la base, mantenga las regiones, marcadores, rutas, spawns e interacciones y siga las referencias del PDF.
