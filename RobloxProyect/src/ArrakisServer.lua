@@ -335,7 +335,7 @@ task.spawn(function()
         end)
     end
 
-    local function spawnAlly(faction, role)
+    local function spawnAlly(faction, role, index)
         local camp, spawn = getCamp(faction)
         if not camp or not spawn then
             warn("No se encontró el spawn de " .. faction .. " para sus NPC aliados.")
@@ -360,7 +360,7 @@ task.spawn(function()
         else
             displayName = protector and "Vigía Fremen" or "Guía Fremen"
         end
-        model.Name = displayName
+        model.Name = displayName .. " " .. tostring(index or 1)
         model:SetAttribute("Faction", faction)
         model:SetAttribute("Combatant", protector)
         model:SetAttribute("NPCAlly", true)
@@ -370,7 +370,9 @@ task.spawn(function()
         local root = model:FindFirstChild("HumanoidRootPart")
         local humanoid = model:FindFirstChildOfClass("Humanoid")
         if not root or not humanoid then model:Destroy(); return end
-        local offset = protector and Vector3.new(-18,3,14) or Vector3.new(18,3,-14)
+        local offset = protector
+            and (index == 1 and Vector3.new(-18,3,14) or Vector3.new(-30,3,-18))
+            or Vector3.new(18,3,-14)
         model:PivotTo(CFrame.new(spawn.Position + offset))
         pcall(function() root:SetNetworkOwner(nil) end)
         humanoid.MaxHealth = protector and 150 or 110
@@ -459,7 +461,7 @@ task.spawn(function()
             if model.Parent then
                 task.wait(15)
                 if model.Parent then model:Destroy() end
-                if workspace:GetAttribute("ArrakisBuilt") and camp.Parent then spawnAlly(faction, role) end
+                if workspace:GetAttribute("ArrakisBuilt") and camp.Parent then spawnAlly(faction, role, index) end
             end
         end)
     end
@@ -468,8 +470,9 @@ task.spawn(function()
     for _, faction in ipairs({"Fremen", "Atreides", "Harkonnen"}) do
         local camp, spawn = getCamp(faction)
         createBoard(faction, camp, spawn)
-        spawnAlly(faction, "Protector")
-        spawnAlly(faction, "Guide")
+        spawnAlly(faction, "Protector", 1)
+        spawnAlly(faction, "Protector", 2)
+        spawnAlly(faction, "Guide", 1)
     end
 end)
 
