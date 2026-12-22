@@ -703,7 +703,7 @@ remote.OnServerEvent:Connect(function(player, action, arg)
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         local seat = humanoid and humanoid.SeatPart
         local vehicle = seat and seat:FindFirstAncestorOfClass("Model")
-        if seat and seat.Name == "PilotSeat" and vehicle and vehicle.Name == "Ornitóptero" then
+        if seat and seat.Name == "PilotSeat" and vehicle and (vehicle.Name == "Ornitóptero" or vehicle.Name == "Cosechadora pilotable" or vehicle.Name == "Nave grande") then
             seat:SetAttribute("FlightAxis", math.clamp(tonumber(arg) or 0, -1, 1))
         end
     elseif action == "Travel" then
