@@ -273,8 +273,7 @@ end
 local vehiclePoint = Vector3.new(foundation.Position.X + foundation.Size.X * 0.2, floorY + 1, foundation.Position.Z + foundation.Size.Z * 0.11)
 makeVehicle("Ornitóptero", vehiclePoint, true)
 makeVehicle("Rover", vehiclePoint + Vector3.new(0, 0, 44), false)
-local sandbike = makeVehicle("Sandbike", vehiclePoint + Vector3.new(38, 0, 56), false)
-if sandbike and sandbike.PrimaryPart then sandbike.PrimaryPart:SetAttribute("MaxSpeed", 68) end
+sandbike=makeSandbike(vehiclePoint + Vector3.new(38, 0, 56))
 
 local zonesForVehicles = map:FindFirstChild("Zonas del plan")
 local function regionMarkerPosition(regionName, fallback)
@@ -331,6 +330,49 @@ local function makeHarvester(position)
     prompt.HoldDuration = 0.6
     prompt.Parent = seat
     pcall(function() root:SetNetworkOwner(nil) end)
+
+    -- Recogida automática de melange al rozar los fragmentos con la boca recolectora.
+    local function respawnMelange(positionAt)
+        local shard = Instance.new("Part")
+        shard.Name = "Melange"
+        shard.Shape = Enum.PartType.Ball
+        shard.Size = Vector3.new(2, 2, 2)
+        shard.Material = Enum.Material.Neon
+        shard.Color = Color3.fromRGB(255, 117, 30)
+        shard.Anchored = true
+        shard.CanCollide = false
+        shard.Position = positionAt
+        shard:SetAttribute("Claimed", false)
+        shard.Parent = map
+        local pickup = Instance.new("ProximityPrompt")
+        pickup.ActionText = "Recolectar"
+        pickup.ObjectText = "Especia"
+        pickup.HoldDuration = 1
+        pickup.Parent = shard
+        pickup.Triggered:Connect(function(player)
+            collectMelange(player, shard)
+        end)
+        return shard
+    end
+    local function collectMelange(player, shard)
+        if not player or not player.Parent or not shard or not shard.Parent or shard:GetAttribute("Claimed") then return end
+        local originalPosition = shard.Position
+        shard:SetAttribute("Claimed", true)
+        shard:Destroy()
+        player:SetAttribute("Spice", (player:GetAttribute("Spice") or 0) + 1)
+        missionAction:Fire(player, "CollectSpice", 1)
+        remote:FireClient(player, "Toast", "Cosechadora: +1 fragmento de melange")
+        task.delay(18, function()
+            if map.Parent then respawnMelange(originalPosition) end
+        end)
+    end
+    scoop.CanTouch = true
+    scoop.Touched:Connect(function(hit)
+        if not hit:IsA("BasePart") or hit.Name ~= "Melange" or hit:GetAttribute("Claimed") then return end
+        local occupant = seat.Occupant
+        local player = occupant and Players:GetPlayerFromCharacter(occupant.Parent)
+        if player then collectMelange(player, hit) end
+    end)
 end
 
 local function makeLargeShip(position)
@@ -399,7 +441,6 @@ local caladanPosition = regionMarkerPosition("Caladan", vehiclePoint + Vector3.n
 makeHarvester(Vector3.new(ergPosition.X + 170, floorY, ergPosition.Z + 55))
 makeLargeShip(Vector3.new(caladanPosition.X + 160, floorY, caladanPosition.Z + 110))
 
--- Dos puertas de tránsito
 -- Dos puertas de tránsito enlazan Caladan con Arrakeen mediante prompts de proximidad.
 local zones = map:FindFirstChild("Zonas del plan")
 local portalCooldown = {}
