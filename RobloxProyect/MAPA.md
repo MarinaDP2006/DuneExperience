@@ -26,7 +26,7 @@ El mapa se genera desde `src/BuildArrakisMap.lua` ejecutándolo en Roblox Studio
 - Cosechadora de melange pilotable, con cabina y boca recolectora.
 - Nave grande con cubierta transitable, puente de mando y tres asientos de pasajeros.
 
-La nave y la cosechadora tienen control de elevación previsto en el servidor. La física, los asientos, las colisiones y la estabilidad todavía requieren prueba en Studio.
+La nave y la cosechadora tienen control de elevación previsto en el servidor. La boca recolectora de la cosechadora puede recoger fragmentos de melange al pasar sobre ellos y el servidor incrementa el recurso y el progreso de misión. La Sandbike tiene una silueta independiente de dos ruedas. La física, los asientos, las colisiones y la estabilidad todavía requieren prueba en Studio.
 
 ## NPC y población
 
