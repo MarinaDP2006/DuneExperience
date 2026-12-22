@@ -836,7 +836,13 @@ task.spawn(function()
     local function findSpiceDestination()
         for _, item in ipairs(map:GetDescendants()) do
             local lowerName = item.Name:lower()
-            if item:IsA("BasePart") and (lowerName:find("campo de especia") or lowerName:find("depósito de especia") or lowerName:find("spice field")) then
+            if item:IsA("BasePart") and (
+                lowerName:find("campo de especia")
+                or lowerName:find("depósito de especia")
+                or lowerName:find("recolector de especia")
+                or lowerName:find("spice field")
+                or lowerName:find("spice harvester")
+            ) then
                 return item
             end
         end
